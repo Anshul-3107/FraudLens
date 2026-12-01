@@ -6,7 +6,7 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from .models import Card
+from .models import Alert, Card, Investigation, Transaction
 
 User = get_user_model()
 
@@ -147,3 +147,95 @@ class SecurityFixesRegressionTests(TestCase):
         self.assertEqual(res.data["reply"], "Your account looks safe.")
         self.assertNotIn("test-secret-key", captured["url"])
         self.assertEqual(captured["headers"].get("x-goog-api-key"), "test-secret-key")
+
+    def test_health_endpoint_checks_database_and_ml_models(self):
+        resp = self.client_a.get("/api/health/")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        data = resp.json()
+        self.assertEqual(data["status"], "ok")
+        self.assertEqual(data["database"], "ok")
+        self.assertEqual(data["ml_models"], "ok")
+
+        with patch("transactions.ml_service.get_bundle", side_effect=RuntimeError("missing model")):
+            bad_resp = self.client_a.get("/api/health/")
+            self.assertEqual(bad_resp.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+            self.assertEqual(bad_resp.json()["status"], "degraded")
+
+    def test_change_password_rotates_token_and_invalidates_old_token(self):
+        from rest_framework.authtoken.models import Token
+
+        old_token = Token.objects.create(user=self.user_a)
+        tok_client = APIClient()
+        tok_client.credentials(HTTP_AUTHORIZATION=f"Token {old_token.key}")
+
+        # Wrong current password rejected
+        bad = tok_client.post(
+            "/api/auth/change-password/",
+            {
+                "current_password": "Wrong-Password-999!",
+                "new_password": "New-Strong-Password-456!",
+            },
+            format="json",
+        )
+        self.assertEqual(bad.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Valid change rotates token
+        ok = tok_client.post(
+            "/api/auth/change-password/",
+            {
+                "current_password": "Strong-Password-123!",
+                "new_password": "New-Strong-Password-456!",
+            },
+            format="json",
+        )
+        self.assertEqual(ok.status_code, status.HTTP_200_OK)
+        new_token = ok.data["token"]
+        self.assertNotEqual(new_token, old_token.key)
+
+        # Old token no longer works
+        old_check = APIClient()
+        old_check.credentials(HTTP_AUTHORIZATION=f"Token {old_token.key}")
+        self.assertEqual(old_check.get("/api/auth/me/").status_code, status.HTTP_401_UNAUTHORIZED)
+
+        # New token works
+        new_check = APIClient()
+        new_check.credentials(HTTP_AUTHORIZATION=f"Token {new_token}")
+        self.assertEqual(new_check.get("/api/auth/me/").status_code, status.HTTP_200_OK)
+
+    def test_delete_account_wipes_user_cards_transactions_and_avatar(self):
+        from django.utils import timezone
+
+        card = Card.objects.create(
+            owner=self.user_a,
+            card_ref="del_card_1",
+            label="HDFC Bank A/c •• 1111",
+        )
+        txn = Transaction.objects.create(
+            card=card,
+            trans_ref="DEL-TXN-1",
+            occurred_at=timezone.now(),
+            merchant="Test Shop",
+            category=Transaction.Category.FOOD_DINING,
+            amount="120.00",
+        )
+        Alert.objects.create(transaction=txn, score=0.95, threshold=0.5, reasons=[])
+
+        # Wrong password rejected
+        bad = self.client_a.delete(
+            "/api/auth/me/",
+            {"password": "WrongPassword!"},
+            format="json",
+        )
+        self.assertEqual(bad.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertTrue(User.objects.filter(id=self.user_a.id).exists())
+
+        # Valid deletion wipes user and cascades owned cards/txns/alerts
+        ok = self.client_a.delete(
+            "/api/auth/me/",
+            {"password": "Strong-Password-123!"},
+            format="json",
+        )
+        self.assertEqual(ok.status_code, status.HTTP_200_OK)
+        self.assertFalse(User.objects.filter(id=self.user_a.id).exists())
+        self.assertFalse(Card.objects.filter(id=card.id).exists())
+        self.assertFalse(Transaction.objects.filter(id=txn.id).exists())

@@ -157,7 +157,15 @@ class UnauthenticatedAccessSecurityTests(SecurityHardeningBaseTestCase):
         # Health check
         res_health = self.anon_client.get("/api/health/")
         self.assertEqual(res_health.status_code, status.HTTP_200_OK)
-        self.assertEqual(res_health.json(), {"status": "ok", "service": "fraudlens-backend"})
+        self.assertEqual(
+            res_health.json(),
+            {
+                "status": "ok",
+                "service": "fraudlens-backend",
+                "database": "ok",
+                "ml_models": "ok",
+            },
+        )
 
         # Registration (validates input without auth)
         res_reg = self.anon_client.post("/api/auth/register/", {})

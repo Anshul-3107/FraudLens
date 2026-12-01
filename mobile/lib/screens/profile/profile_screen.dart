@@ -718,6 +718,76 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 const SizedBox(height: 16),
 
+                // Account Security
+                Material(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  clipBehavior: Clip.antiAlias,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: colors.border),
+                    ),
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(
+                            Icons.lock_reset_rounded,
+                            size: 20,
+                          ),
+                          title: const Text(
+                            'Change Password',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'Update password and rotate active token',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                          trailing: const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                          ),
+                          onTap: () => _showChangePasswordDialog(context),
+                        ),
+                        Divider(height: 1, color: colors.border),
+                        ListTile(
+                          leading: Icon(
+                            Icons.delete_forever_rounded,
+                            size: 20,
+                            color: colors.riskCritical,
+                          ),
+                          title: Text(
+                            'Delete Account',
+                            style: TextStyle(
+                              color: colors.riskCritical,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'Permanently erase account, cards, and data',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                            color: colors.riskCritical,
+                          ),
+                          onTap: () => _showDeleteAccountDialog(
+                            context,
+                            colors.riskCritical,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
                 // Sign Out
                 Material(
                   color: colors.surface,
@@ -786,5 +856,213 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _showChangePasswordDialog(BuildContext context) async {
+    final currentCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    String? errorMsg;
+    var submitting = false;
+
+    final updated = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Change Password'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: currentCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Current password',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: newCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'New password (min 8 chars)',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: confirmCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Confirm new password',
+                  ),
+                ),
+                if (errorMsg != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    errorMsg!,
+                    style: TextStyle(
+                      color: Theme.of(ctx).colorScheme.error,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: submitting ? null : () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: submitting
+                  ? null
+                  : () async {
+                      final cur = currentCtrl.text;
+                      final next = newCtrl.text;
+                      final confirm = confirmCtrl.text;
+                      if (cur.isEmpty || next.length < 8) {
+                        setDialogState(
+                          () => errorMsg = 'Enter your current password and at least 8 characters.',
+                        );
+                        return;
+                      }
+                      if (next != confirm) {
+                        setDialogState(
+                          () => errorMsg = 'New passwords do not match.',
+                        );
+                        return;
+                      }
+                      setDialogState(() {
+                        submitting = true;
+                        errorMsg = null;
+                      });
+                      final auth = context.read<AuthProvider>();
+                      final ok = await auth.changePassword(
+                        currentPassword: cur,
+                        newPassword: next,
+                      );
+                      if (!ctx.mounted) return;
+                      if (ok) {
+                        Navigator.pop(ctx, true);
+                      } else {
+                        setDialogState(() {
+                          submitting = false;
+                          errorMsg =
+                              auth.errorMessage ?? 'Failed to change password.';
+                        });
+                      }
+                    },
+              child: Text(submitting ? 'Saving...' : 'Update'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    currentCtrl.dispose();
+    newCtrl.dispose();
+    confirmCtrl.dispose();
+
+    if (updated == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password updated and session refreshed.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _showDeleteAccountDialog(
+    BuildContext context,
+    Color dangerColor,
+  ) async {
+    final passwordCtrl = TextEditingController();
+    String? errorMsg;
+    var submitting = false;
+
+    final deleted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Delete Account'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'This permanently deletes your account, cards, transactions, alerts, and personal fraud models. Enter your password to confirm.',
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: passwordCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Account password',
+                  ),
+                ),
+                if (errorMsg != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    errorMsg!,
+                    style: TextStyle(color: dangerColor, fontSize: 12.5),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: submitting ? null : () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: submitting
+                  ? null
+                  : () async {
+                      final pwd = passwordCtrl.text;
+                      if (pwd.isEmpty) {
+                        setDialogState(
+                          () => errorMsg = 'Enter your password to confirm.',
+                        );
+                        return;
+                      }
+                      setDialogState(() {
+                        submitting = true;
+                        errorMsg = null;
+                      });
+                      final auth = context.read<AuthProvider>();
+                      final ok = await auth.deleteAccount(password: pwd);
+                      if (!ctx.mounted) return;
+                      if (ok) {
+                        Navigator.pop(ctx, true);
+                      } else {
+                        setDialogState(() {
+                          submitting = false;
+                          errorMsg =
+                              auth.errorMessage ?? 'Failed to delete account.';
+                        });
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: dangerColor,
+                foregroundColor: Colors.white,
+              ),
+              child: Text(submitting ? 'Deleting...' : 'Delete Permanently'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    passwordCtrl.dispose();
+
+    if (deleted == true && context.mounted && Navigator.canPop(context)) {
+      Navigator.popUntil(context, (route) => route.isFirst);
+    }
   }
 }

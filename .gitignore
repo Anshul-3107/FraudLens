@@ -30,3 +30,6 @@ mobile/android/app/build/
 *.apk
 *.aab
 *.pdf
+*.jks
+*.keystore
+mobile/android/key.properties

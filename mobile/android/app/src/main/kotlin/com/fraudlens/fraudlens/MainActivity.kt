@@ -129,6 +129,9 @@ class MainActivity : FlutterActivity() {
                 "getCurrentLocation" -> {
                     result.success(getLocationDetails())
                 }
+                "consumePendingEvents" -> {
+                    result.success(PendingPaymentQueue.drainAll(this))
+                }
                 else -> result.notImplemented()
             }
         }
@@ -137,6 +140,10 @@ class MainActivity : FlutterActivity() {
         notificationReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == UpiNotificationListenerService.ACTION_UPI_NOTIFICATION) {
+                    val eventId = intent.getStringExtra(UpiNotificationListenerService.EXTRA_EVENT_ID) ?: ""
+                    if (eventId.isNotEmpty()) {
+                        PendingPaymentQueue.removeById(this@MainActivity, eventId)
+                    }
                     val payload = mapOf(
                         "package_name" to (intent.getStringExtra(UpiNotificationListenerService.EXTRA_PACKAGE) ?: ""),
                         "title" to (intent.getStringExtra(UpiNotificationListenerService.EXTRA_TITLE) ?: ""),
@@ -159,6 +166,10 @@ class MainActivity : FlutterActivity() {
         smsBroadcastReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == BankSmsReceiver.ACTION_BANK_SMS) {
+                    val eventId = intent.getStringExtra(BankSmsReceiver.EXTRA_EVENT_ID) ?: ""
+                    if (eventId.isNotEmpty()) {
+                        PendingPaymentQueue.removeById(this@MainActivity, eventId)
+                    }
                     val payload = mapOf(
                         "package_name" to "android.telephony.sms",
                         "title" to (intent.getStringExtra(BankSmsReceiver.EXTRA_SENDER) ?: "Bank SMS"),

@@ -151,11 +151,15 @@ class ApiClient {
     }
   }
 
-  Future<dynamic> delete(String url) async {
+  Future<dynamic> delete(String url, {dynamic body}) async {
     final uri = Uri.parse(url);
     try {
       final response = await http
-          .delete(uri, headers: _buildHeaders(isJson: true))
+          .delete(
+            uri,
+            headers: _buildHeaders(isJson: true),
+            body: body != null ? jsonEncode(body) : null,
+          )
           .timeout(defaultTimeout);
       return _handleResponse(response);
     } catch (e) {

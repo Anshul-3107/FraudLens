@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:fraudlens/services/notification_listener_service.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -24,14 +27,162 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
+  static const String _dismissAutoCaptureKey =
+      'fraudlens_hide_autocapture_banner';
+  bool _notifGranted = true;
+  bool _smsGranted = true;
+  bool _hideAutoCaptureBanner = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<DashboardProvider>().loadSummary();
       context.read<CardProvider>().loadCards();
+      _loadAutoCaptureStatus();
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadAutoCaptureStatus();
+    }
+  }
+
+  Future<void> _loadAutoCaptureStatus() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+    var dismissed = _hideAutoCaptureBanner;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      dismissed = prefs.getBool(_dismissAutoCaptureKey) ?? false;
+    } catch (_) {}
+
+    final results = await Future.wait([
+      NotificationListenerService.instance.isPermissionGranted(),
+      NotificationListenerService.instance.isSmsPermissionGranted(),
+    ]);
+
+    if (!mounted) return;
+    setState(() {
+      _hideAutoCaptureBanner = dismissed;
+      _notifGranted = results[0];
+      _smsGranted = results[1];
+    });
+  }
+
+  Future<void> _dismissAutoCaptureBanner() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_dismissAutoCaptureKey, true);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _hideAutoCaptureBanner = true);
+  }
+
+  Future<void> _enableSmsAlerts() async {
+    await NotificationListenerService.instance.requestSmsPermission();
+    await _loadAutoCaptureStatus();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Widget _buildAutoCaptureBanner(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final missingBoth = !_notifGranted && !_smsGranted;
+    final description = missingBoth
+        ? 'Enable UPI notification access and Bank SMS access so FraudLens scores payments automatically.'
+        : !_notifGranted
+        ? 'Enable UPI notification access to catch GPay, PhonePe, and Paytm alerts automatically.'
+        : 'Enable Bank SMS access as a fallback when payment notifications are muted.';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colorScheme.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colorScheme.primary.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: colorScheme.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.radar_rounded,
+                  size: 18,
+                  color: colorScheme.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Finish Auto-Capture Setup',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: _dismissAutoCaptureBanner,
+                icon: const Icon(Icons.close_rounded, size: 18),
+                tooltip: 'Dismiss',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            description,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (!_notifGranted)
+                FilledButton.icon(
+                  onPressed: () =>
+                      NotificationListenerService.instance.requestPermission(),
+                  icon: const Icon(
+                    Icons.notifications_active_outlined,
+                    size: 16,
+                  ),
+                  label: const Text('UPI Alerts'),
+                ),
+              if (!_smsGranted)
+                OutlinedButton.icon(
+                  onPressed: _enableSmsAlerts,
+                  icon: const Icon(Icons.sms_outlined, size: 16),
+                  label: const Text('Bank SMS'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   void _showFilterModal() {
@@ -467,6 +618,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               ],
                             ),
                           ),
+                        ],
+
+                        // Auto-Capture Onboarding Banner (Android, until both permissions granted or dismissed)
+                        if (!kIsWeb &&
+                            defaultTargetPlatform == TargetPlatform.android &&
+                            !_hideAutoCaptureBanner &&
+                            (!_notifGranted || !_smsGranted)) ...[
+                          _buildAutoCaptureBanner(context),
+                          const SizedBox(height: 16),
                         ],
 
                         // Conditional Alert Banner (ONLY shown when open alerts exist)

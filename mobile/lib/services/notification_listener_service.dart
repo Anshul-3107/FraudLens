@@ -22,24 +22,49 @@ class NotificationListenerService {
     _channel.setMethodCallHandler(_handleMethodCall);
   }
 
+  bool _emitFromRawMap(Map<dynamic, dynamic> raw) {
+    final data = Map<String, dynamic>.from(raw);
+    final pkg = data['package_name'] as String? ?? '';
+    final title = data['title'] as String? ?? '';
+    final text = data['text'] as String? ?? '';
+    final source = data['source'] as String? ?? 'notification';
+
+    final parsed = UpiParser.parse(
+      packageName: pkg,
+      title: title,
+      text: text,
+      source: source,
+    );
+
+    if (parsed != null) {
+      _notificationController.add(parsed);
+      return true;
+    }
+    return false;
+  }
+
   Future<void> _handleMethodCall(MethodCall call) async {
     if (call.method == 'onNotificationReceived') {
-      final data = Map<String, dynamic>.from(call.arguments as Map);
-      final pkg = data['package_name'] as String? ?? '';
-      final title = data['title'] as String? ?? '';
-      final text = data['text'] as String? ?? '';
-      final source = data['source'] as String? ?? 'notification';
+      _emitFromRawMap(call.arguments as Map);
+    }
+  }
 
-      final parsed = UpiParser.parse(
-        packageName: pkg,
-        title: title,
-        text: text,
-        source: source,
+  /// Drains any UPI/Bank SMS events captured natively while Flutter was closed.
+  Future<int> syncPendingEvents() async {
+    try {
+      final rawList = await _channel.invokeMethod<List<dynamic>>(
+        'consumePendingEvents',
       );
-
-      if (parsed != null) {
-        _notificationController.add(parsed);
+      if (rawList == null || rawList.isEmpty) return 0;
+      var emitted = 0;
+      for (final item in rawList) {
+        if (item is Map && _emitFromRawMap(item)) {
+          emitted++;
+        }
       }
+      return emitted;
+    } catch (_) {
+      return 0;
     }
   }
 

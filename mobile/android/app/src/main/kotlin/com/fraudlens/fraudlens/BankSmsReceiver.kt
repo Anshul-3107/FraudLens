@@ -12,6 +12,7 @@ class BankSmsReceiver : BroadcastReceiver() {
     companion object {
         private const val TAG = "FraudLensBankSms"
         const val ACTION_BANK_SMS = "com.fraudlens.fraudlens.BANK_SMS_RECEIVED"
+        const val EXTRA_EVENT_ID = "event_id"
         const val EXTRA_SENDER = "sender"
         const val EXTRA_BODY = "body"
         const val EXTRA_TIMESTAMP = "timestamp"
@@ -45,14 +46,25 @@ class BankSmsReceiver : BroadcastReceiver() {
                 upperBody.contains("SPENT")) &&
                 (upperBody.contains("RS") || upperBody.contains("INR") || upperBody.contains("₹"))
 
-        if (isBankSender || hasDebitKeywords) {
+        if ((isBankSender || hasDebitKeywords) && context != null) {
+            val eventId = "sms_${timestamp}_${body.hashCode()}"
+            PendingPaymentQueue.enqueue(
+                context = context,
+                eventId = eventId,
+                packageName = "android.telephony.sms",
+                title = sender,
+                text = body,
+                timestamp = timestamp,
+                source = "sms"
+            )
             val broadcastIntent = Intent(ACTION_BANK_SMS).apply {
+                putExtra(EXTRA_EVENT_ID, eventId)
                 putExtra(EXTRA_SENDER, sender)
                 putExtra(EXTRA_BODY, body)
                 putExtra(EXTRA_TIMESTAMP, timestamp)
-                setPackage(context?.packageName)
+                setPackage(context.packageName)
             }
-            context?.sendBroadcast(broadcastIntent)
+            context.sendBroadcast(broadcastIntent)
         }
     }
 }

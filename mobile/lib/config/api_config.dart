@@ -98,6 +98,7 @@ class ApiConfig {
   static String get logoutUrl => '$baseUrl/api/auth/logout/';
   static String get meUrl => '$baseUrl/api/auth/me/';
   static String get avatarUrl => '$baseUrl/api/auth/avatar/';
+  static String get changePasswordUrl => '$baseUrl/api/auth/change-password/';
   static String get linkBankUrl => '$baseUrl/api/accounts/link-bank/';
   static String get summaryUrl => '$baseUrl/api/summary/';
   static String get cardsUrl => '$baseUrl/api/cards/';

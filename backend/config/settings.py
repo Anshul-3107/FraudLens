@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -209,9 +210,28 @@ STORAGES = {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
+PERSISTENT_DATA_DIR = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH", "").strip()
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = Path(
+    os.environ.get("DJANGO_MEDIA_ROOT")
+    or (Path(PERSISTENT_DATA_DIR) / "media" if PERSISTENT_DATA_DIR else BASE_DIR / "media")
+)
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+IS_TESTING = "test" in sys.argv
+if (IS_PRODUCTION or os.environ.get("USE_DB_CACHE", "").lower() in ("1", "true", "yes")) and not IS_TESTING:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+            "LOCATION": "fraudlens_cache",
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        }
+    }
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -233,6 +253,8 @@ REST_FRAMEWORK = {
         "richie_chat": os.environ.get("DJANGO_THROTTLE_RICHIE_CHAT", "30/minute"),
         "avatar_upload": os.environ.get("DJANGO_THROTTLE_AVATAR_UPLOAD", "20/minute"),
         "account_link": os.environ.get("DJANGO_THROTTLE_ACCOUNT_LINK", "20/minute"),
+        "auth_password_change": os.environ.get("DJANGO_THROTTLE_AUTH_PASSWORD_CHANGE", "10/minute"),
+        "account_delete": os.environ.get("DJANGO_THROTTLE_ACCOUNT_DELETE", "5/minute"),
     },
     "EXCEPTION_HANDLER": "transactions.exceptions.custom_exception_handler",
 }
@@ -271,4 +293,8 @@ LOGGING = {
 }
 
 ML_ARTIFACTS_DIR = BASE_DIR.parent / "ml" / "artifacts"
+ML_PERSONAL_DIR = Path(
+    os.environ.get("ML_PERSONAL_DIR")
+    or (Path(PERSISTENT_DATA_DIR) / "personal_ml" if PERSISTENT_DATA_DIR else ML_ARTIFACTS_DIR / "personal")
+)
 ML_PROCESSED_DIR = BASE_DIR.parent / "ml" / "data" / "processed"

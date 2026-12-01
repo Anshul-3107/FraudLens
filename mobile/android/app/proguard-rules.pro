@@ -1,0 +1,3 @@
+-keep class com.fraudlens.fraudlens.** { *; }
+-keepattributes *Annotation*
+-keep class io.flutter.plugin.common.** { *; }

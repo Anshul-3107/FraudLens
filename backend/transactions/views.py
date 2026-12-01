@@ -27,7 +27,8 @@ from .ingest import ingest_transaction
 from .models import Alert, Card, Investigation, Transaction, UserBehaviorProfile, UserProfile
 from .permissions import IsOwnerOrStaff
 from .serializers import (
-    AlertSerializer, CardSerializer, InvestigationCreateSerializer,
+    AlertSerializer, CardSerializer, ChangePasswordSerializer,
+    DeleteAccountSerializer, InvestigationCreateSerializer,
     InvestigationSerializer, LinkBankAccountSerializer, ProcessNotificationSerializer,
     RegisterSerializer, RichieChatSerializer, TransactionCreateSerializer,
     TransactionSerializer,
@@ -219,6 +220,12 @@ def _build_avatar_url(request, profile):
 
 
 class MeView(APIView):
+    def get_throttles(self):
+        if self.request.method == "DELETE":
+            self.throttle_scope = "account_delete"
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
+
     def get(self, request):
         user = request.user
         avatar_url = None
@@ -232,6 +239,84 @@ class MeView(APIView):
             "card_count": visible_cards(user).count(),
             "avatar_url": avatar_url,
         })
+
+    def delete(self, request):
+        serializer = DeleteAccountSerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+
+        user = request.user
+        username = user.username
+        user_id = user.id
+
+        # Remove stored avatar file if present
+        if hasattr(user, "profile") and user.profile.avatar:
+            user.profile.avatar.delete(save=False)
+
+        # Remove any trained personal ML artifact files for this user's cards
+        user_cards = Card.objects.filter(owner=user)
+        for bp in UserBehaviorProfile.objects.filter(card__in=user_cards):
+            if bp.model_artifact_path and os.path.isfile(bp.model_artifact_path):
+                try:
+                    os.remove(bp.model_artifact_path)
+                except OSError:
+                    pass
+
+        with db_transaction.atomic():
+            # Card.owner uses SET_NULL by default, so delete user's cards explicitly
+            # to cascade transactions, alerts, investigations, and behavior profiles.
+            user_cards.delete()
+            Token.objects.filter(user=user).delete()
+            user.delete()
+
+        if hasattr(request, "session") and request.session:
+            request.session.flush()
+
+        logger.info(
+            "User account permanently deleted: username='%s', id=%s from IP %s",
+            username,
+            user_id,
+            get_client_ip(request),
+        )
+        return Response(
+            {"detail": "Account and all associated data deleted."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth_password_change"
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+
+        user = request.user
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=["password"])
+
+        # Rotate DRF token so any old sessions on other devices are invalidated
+        Token.objects.filter(user=user).delete()
+        new_token = Token.objects.create(user=user)
+
+        logger.info(
+            "Password changed and token rotated for user '%s' (id=%s) from IP %s",
+            user.username,
+            user.id,
+            get_client_ip(request),
+        )
+        return Response(
+            {
+                "detail": "Password updated successfully.",
+                "token": new_token.key,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class AvatarUploadView(APIView):

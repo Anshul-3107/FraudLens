@@ -24,7 +24,7 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _currentIndex = 0;
 
   DateTime? _lastBackPress;
@@ -33,7 +33,15 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initNotificationListener();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      NotificationListenerService.instance.syncPendingEvents();
+    }
   }
 
   void _initNotificationListener() {
@@ -44,6 +52,7 @@ class _AppShellState extends State<AppShell> {
         });
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await NotificationListenerService.instance.syncPendingEvents();
       final granted = await NotificationListenerService.instance
           .isPermissionGranted();
       if (!granted && mounted) {
@@ -212,6 +221,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _notificationSub?.cancel();
     super.dispose();
   }

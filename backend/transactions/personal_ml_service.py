@@ -265,7 +265,9 @@ def train_personal_model_for_card(card_id: int) -> dict:
     iso.fit(df)
 
     # Save artifact
-    artifacts_dir = Path(settings.ML_ARTIFACTS_DIR) / "personal"
+    artifacts_dir = Path(
+        getattr(settings, "ML_PERSONAL_DIR", Path(settings.ML_ARTIFACTS_DIR) / "personal")
+    )
     artifacts_dir.mkdir(parents=True, exist_ok=True)
     artifact_path = artifacts_dir / f"card_{card.id}_iso.joblib"
     joblib.dump(iso, artifact_path)

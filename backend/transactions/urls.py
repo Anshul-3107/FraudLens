@@ -3,9 +3,10 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .views import (
-    AlertViewSet, AvatarUploadView, CardViewSet, ExchangeRatesView, InvestigationViewSet,
-    LinkBankAccountView, LoginView, LogoutView, MeView, RegisterView,
-    RichieChatView, SummaryView, TransactionViewSet,
+    AlertViewSet, AvatarUploadView, CardViewSet, ChangePasswordView,
+    ExchangeRatesView, InvestigationViewSet, LinkBankAccountView, LoginView,
+    LogoutView, MeView, RegisterView, RichieChatView, SummaryView,
+    TransactionViewSet,
 )
 
 router = DefaultRouter()
@@ -19,6 +20,7 @@ urlpatterns = [
     path("auth/login/", LoginView.as_view()),
     path("auth/logout/", LogoutView.as_view()),
     path("auth/me/", MeView.as_view()),
+    path("auth/change-password/", ChangePasswordView.as_view()),
     path("auth/avatar/", AvatarUploadView.as_view()),
     path("accounts/link-bank/", LinkBankAccountView.as_view()),
     path("summary/", SummaryView.as_view()),

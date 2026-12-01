@@ -152,6 +152,25 @@ class AuthService {
     await getMe();
   }
 
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final response = await _client.post(
+      ApiConfig.changePasswordUrl,
+      body: {'current_password': currentPassword, 'new_password': newPassword},
+    );
+    final newToken = response is Map ? response['token'] as String? : null;
+    if (newToken != null && newToken.isNotEmpty) {
+      await saveToken(newToken);
+    }
+  }
+
+  Future<void> deleteAccount({required String password}) async {
+    await _client.delete(ApiConfig.meUrl, body: {'password': password});
+    await logout();
+  }
+
   Future<void> logout() async {
     try {
       if (_client.isAuthenticated) {

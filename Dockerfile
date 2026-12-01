@@ -20,5 +20,5 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Copy application files
 COPY . .
 
-# Run database migrations, collect static files, and start gunicorn
-CMD ["sh", "-c", "cd backend && python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120"]
+# Run database migrations, cache table setup, collect static files, and start gunicorn
+CMD ["sh", "-c", "cd backend && python manage.py migrate --noinput && python manage.py createcachetable && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120"]

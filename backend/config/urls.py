@@ -1,12 +1,37 @@
 import os
 
 from django.contrib import admin
+from django.db import connection
 from django.http import JsonResponse
 from django.urls import include, path
 
 
 def health(request):
-    return JsonResponse({"status": "ok", "service": "fraudlens-backend"})
+    db_ok = False
+    ml_ok = False
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+        db_ok = True
+    except Exception:
+        db_ok = False
+
+    try:
+        from transactions.ml_service import get_bundle
+        bundle = get_bundle()
+        ml_ok = bundle is not None
+    except Exception:
+        ml_ok = False
+
+    healthy = db_ok and ml_ok
+    payload = {
+        "status": "ok" if healthy else "degraded",
+        "service": "fraudlens-backend",
+        "database": "ok" if db_ok else "error",
+        "ml_models": "ok" if ml_ok else "error",
+    }
+    return JsonResponse(payload, status=200 if healthy else 503)
 
 
 ADMIN_URL_PATH = os.environ.get("DJANGO_ADMIN_URL", "admin/").lstrip("/")
