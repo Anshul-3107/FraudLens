@@ -80,7 +80,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Decision saved: ${invResult.verdictDisplay}.'),
-            backgroundColor: colors.riskLow,
+            backgroundColor: colors.emerald,
           ),
         );
       }
@@ -107,7 +107,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
   }) {
     final colors = AppColors.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 10.5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -123,7 +123,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
               style: TextStyle(
                 color: valueColor ?? colors.textPrimary,
                 fontSize: 13.5,
-                fontWeight: fontWeight ?? FontWeight.w500,
+                fontWeight: fontWeight ?? FontWeight.w600,
               ),
               textAlign: TextAlign.end,
             ),
@@ -144,33 +144,33 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
     final isSelected = _selectedVerdict == value;
     return Material(
       color: isSelected
-          ? accentColor.withValues(alpha: colors.isDark ? 0.14 : 0.08)
+          ? accentColor.withValues(alpha: colors.isDark ? 0.16 : 0.10)
           : colors.background,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: () => setState(() => _selectedVerdict = value),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isSelected ? accentColor : colors.border,
-              width: isSelected ? 1.5 : 1,
+              width: isSelected ? 1.6 : 1,
             ),
           ),
           child: Row(
             children: [
               Container(
-                width: 34,
-                height: 34,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   color: accentColor.withValues(
-                    alpha: colors.isDark ? 0.16 : 0.12,
+                    alpha: colors.isDark ? 0.2 : 0.14,
                   ),
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(icon, size: 18, color: accentColor),
+                child: Icon(icon, size: 19, color: accentColor),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -182,7 +182,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                       style: TextStyle(
                         color: colors.textPrimary,
                         fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
@@ -193,7 +193,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                 ),
               ),
               if (isSelected)
-                Icon(Icons.check_circle_rounded, size: 18, color: accentColor),
+                Icon(Icons.check_circle_rounded, size: 20, color: accentColor),
             ],
           ),
         ),
@@ -231,17 +231,18 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Risk Assessment Card
+                // Colorful Risk Assessment Card
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: colors.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: alert.status == 'open'
                           ? colors.riskCritical.withValues(alpha: 0.35)
                           : colors.border,
                     ),
+                    boxShadow: colors.cardShadow,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,7 +260,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                               style: TextStyle(
                                 color: colors.textSecondary,
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             RiskScoreBadge(
@@ -278,9 +279,9 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                             '${(alert.score * 100).toStringAsFixed(1)}%',
                             style: TextStyle(
                               color: colors.textPrimary,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.6,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.7,
                               fontFeatures: AppTheme.tabularFigures,
                             ),
                           ),
@@ -296,19 +297,10 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: alert.score.clamp(0.0, 1.0),
-                          backgroundColor: colors.surfaceMuted,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            alert.score >= 0.8
-                                ? colors.riskCritical
-                                : colors.riskMedium,
-                          ),
-                          minHeight: 6,
-                        ),
+                      const SizedBox(height: 12),
+                      RiskMeterGauge(
+                        score: alert.score,
+                        threshold: alert.threshold,
                       ),
                       if (alert.latestVerdict != null) ...[
                         const SizedBox(height: 14),
@@ -334,7 +326,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
 
                 const SizedBox(height: 14),
 
-                // Payment Details Card (Fixed USD overflow & double-conversion)
+                // Payment Details Card
                 if (txn != null) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -343,8 +335,9 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: colors.surface,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: colors.border),
+                      boxShadow: colors.cardShadow,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,8 +348,8 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                             'Payment Summary',
                             style: TextStyle(
                               color: colors.textPrimary,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -368,7 +361,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                           'Amount',
                           displayAmount,
                           valueColor: colors.riskCritical,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                         if (txn.isSourceUsd &&
                             currencyProvider.isConvertedFromUsd)
@@ -407,8 +400,9 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: colors.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: colors.border),
+                    boxShadow: colors.cardShadow,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -420,8 +414,8 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                               'Why this was flagged',
                               style: TextStyle(
                                 color: colors.textPrimary,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -432,6 +426,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                                     !_showTechnicalFactors,
                               ),
                               style: TextButton.styleFrom(
+                                foregroundColor: colors.primarySoft,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
                                 ),
@@ -442,7 +437,10 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                                 _showTechnicalFactors
                                     ? 'Simple view'
                                     : 'Signal breakdown',
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                         ],
@@ -461,68 +459,82 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                       else
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: alert.reasons
-                              .map(
-                                (r) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 6),
-                                        child: Container(
-                                          width: 5,
-                                          height: 5,
-                                          decoration: BoxDecoration(
-                                            color: r.impact >= 0.5
-                                                ? colors.riskCritical
-                                                : colors.textSecondary,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
+                          children: alert.reasons.map((r) {
+                            final fColor = colors.getFactorColor(r.factor);
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.isDark
+                                    ? colors.surfaceElevated
+                                    : colors.surfaceMuted.withValues(
+                                        alpha: 0.55,
                                       ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          r.text,
-                                          style: TextStyle(
-                                            color: colors.textSecondary,
-                                            fontSize: 13.5,
-                                            height: 1.4,
-                                          ),
-                                        ),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 5),
+                                    child: Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: BoxDecoration(
+                                        color: fColor,
+                                        shape: BoxShape.circle,
                                       ),
-                                    ],
+                                    ),
                                   ),
-                                ),
-                              )
-                              .toList(),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      r.text,
+                                      style: TextStyle(
+                                        color: colors.textPrimary,
+                                        fontSize: 13,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
                         ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: () {
-                            RichieChatSheet.show(
-                              context,
-                              initialPrompt:
-                                  'Explain why Alert #${alert.id} ($displayAmount at ${txn?.merchant ?? "merchant"}) was flagged.',
-                            );
-                          },
-                          style: FilledButton.styleFrom(
-                            backgroundColor: colors.primaryBg,
-                            foregroundColor: colors.isDark
-                                ? colors.primarySoft
-                                : colors.primary,
-                            elevation: 0,
-                            shape: const StadiumBorder(),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: colors.richieGradient,
+                            ),
+                            borderRadius: BorderRadius.circular(30),
                           ),
-                          icon: const Icon(
-                            Icons.chat_bubble_outline_rounded,
-                            size: 16,
+                          child: FilledButton.icon(
+                            onPressed: () {
+                              RichieChatSheet.show(
+                                context,
+                                initialPrompt:
+                                    'Explain why Alert #${alert.id} ($displayAmount at ${txn?.merchant ?? "merchant"}) was flagged.',
+                              );
+                            },
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.transparent,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: const StadiumBorder(),
+                            ),
+                            icon: const Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 16,
+                            ),
+                            label: const Text('Ask Richie about this alert'),
                           ),
-                          label: const Text('Ask Richie about this alert'),
                         ),
                       ),
                     ],
@@ -536,8 +548,9 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: colors.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: colors.border),
+                    boxShadow: colors.cardShadow,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -546,8 +559,8 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                         'Did you make this transaction?',
                         style: TextStyle(
                           color: colors.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -566,7 +579,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                         title: 'Yes, this was me',
                         subtitle: 'Mark as legitimate spending',
                         icon: Icons.check_circle_outline_rounded,
-                        accentColor: colors.riskLow,
+                        accentColor: colors.emerald,
                       ),
                       const SizedBox(height: 8),
                       _buildVerdictOption(
@@ -584,7 +597,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                         title: 'Not sure yet',
                         subtitle: 'Keep under review while you verify',
                         icon: Icons.schedule_rounded,
-                        accentColor: colors.riskMedium,
+                        accentColor: colors.amber,
                       ),
 
                       const SizedBox(height: 14),
@@ -608,6 +621,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> {
                                 height: 18,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
+                                  color: Colors.white,
                                 ),
                               )
                             : const Text('Save Decision'),

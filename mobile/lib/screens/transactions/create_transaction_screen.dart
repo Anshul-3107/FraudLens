@@ -34,6 +34,7 @@ class _CreateTransactionScreenState extends State<CreateTransactionScreen> {
   final DateTime _occurredAt = DateTime.now();
   bool _submitting = false;
   bool _fetchingLocation = false;
+  bool _showAdvanced = false;
   String _detectedCity = '';
   TransactionCreateResponse? _result;
 
@@ -151,7 +152,7 @@ class _CreateTransactionScreenState extends State<CreateTransactionScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(title: const Text('New Transaction')),
+      appBar: AppBar(title: const Text('Check Payment')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
@@ -160,12 +161,44 @@ class _CreateTransactionScreenState extends State<CreateTransactionScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Log a payment to run a live risk check against your spending profile.',
-                  style: TextStyle(
-                    color: colors.textSecondary,
-                    fontSize: 13.5,
-                    height: 1.4,
+                // Friendly Intro Pill
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: colors.border),
+                    boxShadow: colors.cardShadow,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: colors.safeHeroGradient,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.shield_outlined,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Log a payment to run a live risk check against your spending profile.',
+                          style: TextStyle(
+                            color: colors.textSecondary,
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -176,13 +209,14 @@ class _CreateTransactionScreenState extends State<CreateTransactionScreen> {
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       color: colors.surface,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: _result!.scoring.flagged
                             ? colors.riskCritical.withValues(alpha: 0.45)
                             : colors.riskLow.withValues(alpha: 0.45),
-                        width: 1.2,
+                        width: 1.4,
                       ),
+                      boxShadow: colors.cardShadow,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,7 +237,7 @@ class _CreateTransactionScreenState extends State<CreateTransactionScreen> {
                                   color: _result!.scoring.flagged
                                       ? colors.riskCritical
                                       : colors.riskLow,
-                                  fontSize: 15,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -214,24 +248,39 @@ class _CreateTransactionScreenState extends State<CreateTransactionScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 12),
+                        RiskMeterGauge(
+                          score: _result!.scoring.score,
+                          threshold: _result!.scoring.threshold,
+                        ),
+                        const SizedBox(height: 10),
                         Text(
                           'Risk score: ${(_result!.scoring.score * 100).toStringAsFixed(1)}% '
                           '(Alert threshold: ${(_result!.scoring.threshold * 100).toStringAsFixed(0)}%)',
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 12,
                             color: colors.textSecondary,
                             fontFeatures: AppTheme.tabularFigures,
                           ),
                         ),
                         if (_result!.alertId != null) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            'Added to Alerts (#${_result!.alertId})',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: colors.riskCritical,
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.riskCriticalBg,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              'Added to Alerts (#${_result!.alertId})',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: colors.riskCritical,
+                              ),
                             ),
                           ),
                         ],
@@ -240,8 +289,8 @@ class _CreateTransactionScreenState extends State<CreateTransactionScreen> {
                           Text(
                             'Why it stood out',
                             style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
                               color: colors.textPrimary,
                             ),
                           ),
@@ -261,8 +310,9 @@ class _CreateTransactionScreenState extends State<CreateTransactionScreen> {
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: colors.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: colors.border),
+                    boxShadow: colors.cardShadow,
                   ),
                   child: Form(
                     key: _formKey,
@@ -324,9 +374,9 @@ class _CreateTransactionScreenState extends State<CreateTransactionScreen> {
                                 child: Text(
                                   currencyProvider.activeCurrencyInfo.symbol,
                                   style: TextStyle(
-                                    color: colors.textPrimary,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
+                                    color: colors.primarySoft,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               ),
@@ -380,160 +430,265 @@ class _CreateTransactionScreenState extends State<CreateTransactionScreen> {
                               ? 'Merchant name required'
                               : null,
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
 
-                        DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          initialValue: _selectedCategory,
-                          decoration: const InputDecoration(
-                            labelText: 'Category',
-                            prefixIcon: Icon(Icons.category_outlined, size: 20),
-                          ),
-                          items: kTransactionCategories.map((cat) {
-                            return DropdownMenuItem<String>(
-                              value: cat,
-                              child: Text(
-                                AppColors.friendlyCategoryName(cat),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() => _selectedCategory = val);
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 14),
-
-                        TextFormField(
-                          controller: _transRefController,
-                          decoration: const InputDecoration(
-                            labelText: 'Reference ID (optional)',
-                            hintText: 'Auto-generated if empty',
-                            prefixIcon: Icon(Icons.tag_rounded, size: 20),
+                        Text(
+                          'Category',
+                          style: TextStyle(
+                            color: colors.textSecondary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 10),
-
-                        // Safe Location Header (no city-name overflow)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Location',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.textSecondary,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: TextButton.icon(
-                                onPressed: _fetchingLocation
-                                    ? null
-                                    : _detectLocation,
-                                icon: _fetchingLocation
-                                    ? const SizedBox(
-                                        width: 14,
-                                        height: 14,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 40,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: kTransactionCategories.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (context, index) {
+                              final cat = kTransactionCategories[index];
+                              final selected = _selectedCategory == cat;
+                              final catColor = colors.getCategoryColor(cat);
+                              final catBg = colors.getCategoryBg(cat);
+                              return Material(
+                                color: selected ? catColor : catBg,
+                                borderRadius: BorderRadius.circular(20),
+                                child: InkWell(
+                                  onTap: () =>
+                                      setState(() => _selectedCategory = cat),
+                                  borderRadius: BorderRadius.circular(20),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          colors.getCategoryIcon(cat),
+                                          size: 15,
+                                          color: selected
+                                              ? Colors.white
+                                              : catColor,
                                         ),
-                                      )
-                                    : const Icon(
-                                        Icons.my_location_rounded,
-                                        size: 16,
-                                      ),
-                                label: Text(
-                                  _detectedCity.isNotEmpty
-                                      ? _detectedCity
-                                      : 'Use GPS',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 12.5),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextFormField(
-                                controller: _latController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                      signed: true,
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          AppColors.friendlyCategoryName(cat),
+                                          style: TextStyle(
+                                            color: selected
+                                                ? Colors.white
+                                                : colors.textPrimary,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                decoration: const InputDecoration(
-                                  labelText: 'Latitude',
-                                  hintText: '28.6139',
+                                  ),
                                 ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextFormField(
-                                controller: _longController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                      signed: true,
-                                    ),
-                                decoration: const InputDecoration(
-                                  labelText: 'Longitude',
-                                  hintText: '77.2090',
-                                ),
-                              ),
-                            ),
-                          ],
+                              );
+                            },
+                          ),
                         ),
                         const SizedBox(height: 14),
 
-                        DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          initialValue: _source,
-                          decoration: const InputDecoration(
-                            labelText: 'Channel',
-                            prefixIcon: Icon(
-                              Icons.swap_horiz_rounded,
-                              size: 20,
-                            ),
+                        // Compact Location & Advanced Details Toggle
+                        Container(
+                          decoration: BoxDecoration(
+                            color: colors.surfaceMuted.withValues(alpha: 0.6),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: colors.borderSubtle),
                           ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'upload',
-                              child: Text(
-                                'Test / Manual check',
-                                overflow: TextOverflow.ellipsis,
+                          child: Column(
+                            children: [
+                              InkWell(
+                                onTap: () => setState(
+                                  () => _showAdvanced = !_showAdvanced,
+                                ),
+                                borderRadius: BorderRadius.circular(14),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 11,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.tune_rounded,
+                                        size: 17,
+                                        color: colors.primarySoft,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          _detectedCity.isNotEmpty
+                                              ? 'More details · GPS: $_detectedCity'
+                                              : 'More details (GPS, Ref ID, Channel)',
+                                          style: TextStyle(
+                                            color: colors.textSecondary,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      Icon(
+                                        _showAdvanced
+                                            ? Icons.expand_less_rounded
+                                            : Icons.expand_more_rounded,
+                                        size: 20,
+                                        color: colors.textMuted,
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
-                            ),
-                            DropdownMenuItem(
-                              value: 'batch',
-                              child: Text(
-                                'Batch import',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            DropdownMenuItem(
-                              value: 'manual',
-                              child: Text(
-                                'Manual entry',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) setState(() => _source = val);
-                          },
+                              if (_showAdvanced) ...[
+                                Divider(color: colors.borderSubtle, height: 1),
+                                Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: Column(
+                                    children: [
+                                      TextFormField(
+                                        controller: _transRefController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Reference ID (optional)',
+                                          hintText: 'Auto-generated if empty',
+                                          prefixIcon: Icon(
+                                            Icons.tag_rounded,
+                                            size: 20,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              'Location',
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: colors.textSecondary,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          TextButton.icon(
+                                            onPressed: _fetchingLocation
+                                                ? null
+                                                : _detectLocation,
+                                            icon: _fetchingLocation
+                                                ? const SizedBox(
+                                                    width: 14,
+                                                    height: 14,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                          strokeWidth: 2,
+                                                        ),
+                                                  )
+                                                : const Icon(
+                                                    Icons.my_location_rounded,
+                                                    size: 16,
+                                                  ),
+                                            label: Text(
+                                              _detectedCity.isNotEmpty
+                                                  ? _detectedCity
+                                                  : 'Use GPS',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: TextFormField(
+                                              controller: _latController,
+                                              keyboardType:
+                                                  const TextInputType.numberWithOptions(
+                                                    decimal: true,
+                                                    signed: true,
+                                                  ),
+                                              decoration: const InputDecoration(
+                                                labelText: 'Latitude',
+                                                hintText: '28.6139',
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: TextFormField(
+                                              controller: _longController,
+                                              keyboardType:
+                                                  const TextInputType.numberWithOptions(
+                                                    decimal: true,
+                                                    signed: true,
+                                                  ),
+                                              decoration: const InputDecoration(
+                                                labelText: 'Longitude',
+                                                hintText: '77.2090',
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+                                      DropdownButtonFormField<String>(
+                                        isExpanded: true,
+                                        initialValue: _source,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Channel',
+                                          prefixIcon: Icon(
+                                            Icons.swap_horiz_rounded,
+                                            size: 20,
+                                          ),
+                                        ),
+                                        items: const [
+                                          DropdownMenuItem(
+                                            value: 'upload',
+                                            child: Text(
+                                              'Test / Manual check',
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          DropdownMenuItem(
+                                            value: 'batch',
+                                            child: Text(
+                                              'Batch import',
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          DropdownMenuItem(
+                                            value: 'manual',
+                                            child: Text(
+                                              'Manual entry',
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                        onChanged: (val) {
+                                          if (val != null) {
+                                            setState(() => _source = val);
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 20),
 
@@ -545,6 +700,7 @@ class _CreateTransactionScreenState extends State<CreateTransactionScreen> {
                                   height: 16,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
+                                    color: Colors.white,
                                   ),
                                 )
                               : const Icon(Icons.shield_outlined, size: 18),

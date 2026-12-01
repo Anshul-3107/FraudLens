@@ -55,16 +55,21 @@ class TransactionCard extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Tastefully colored GPay-inspired category/status circle
             Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-              child: Icon(iconData, size: 19, color: iconColor),
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: iconColor.withValues(alpha: colors.isDark ? 0.28 : 0.2),
+                ),
+              ),
+              child: Icon(iconData, size: 20, color: iconColor),
             ),
             const SizedBox(width: 12),
 
@@ -85,7 +90,7 @@ class TransactionCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 3.5),
                   Row(
                     children: [
                       Flexible(
@@ -103,24 +108,34 @@ class TransactionCard extends StatelessWidget {
                           transaction.merchLong != null) ...[
                         const SizedBox(width: 4),
                         Icon(
-                          Icons.location_on_outlined,
-                          size: 12,
-                          color: colors.textMuted,
+                          Icons.location_on_rounded,
+                          size: 12.5,
+                          color: colors.cyan,
                         ),
                       ],
                     ],
                   ),
                   if (isUnregistered) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      'Unlinked account',
-                      style: TextStyle(
-                        color: colors.textSecondary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      decoration: BoxDecoration(
+                        color: colors.amberBg,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        'Unlinked account',
+                        style: TextStyle(
+                          color: colors.amber,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ],
@@ -130,7 +145,7 @@ class TransactionCard extends StatelessWidget {
 
             // Amount & Status / Account Right Column
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 118),
+              constraints: const BoxConstraints(maxWidth: 122),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
@@ -147,30 +162,33 @@ class TransactionCard extends StatelessWidget {
                                   ? colors.riskCritical
                                   : colors.textPrimary),
                         fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
                         fontFeatures: AppTheme.tabularFigures,
                       ),
                       maxLines: 1,
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   if (isFlagged)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
+                        horizontal: 8,
+                        vertical: 2.5,
                       ),
                       decoration: BoxDecoration(
                         color: colors.riskCriticalBg,
                         borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: colors.riskCritical.withValues(alpha: 0.25),
+                        ),
                       ),
                       child: Text(
                         'Needs review',
                         style: TextStyle(
                           color: colors.riskCritical,
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

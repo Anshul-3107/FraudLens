@@ -7,9 +7,11 @@ import '../../models/transaction.dart';
 import '../../providers/card_provider.dart';
 import '../../providers/currency_provider.dart';
 import '../../providers/transaction_provider.dart';
+import '../../widgets/date_range_filter_section.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/loading_indicator.dart';
+import '../../widgets/pagination_bar.dart';
 import '../../widgets/transaction_card.dart';
 import 'create_transaction_screen.dart';
 import 'transaction_detail_screen.dart';
@@ -97,13 +99,13 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
             padding: EdgeInsets.only(
               left: 20,
               right: 20,
-              top: 20,
+              top: 14,
               bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
             ),
             decoration: BoxDecoration(
               color: colors.surface,
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(20),
+                top: Radius.circular(24),
               ),
               border: Border.all(color: colors.border),
             ),
@@ -112,6 +114,17 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: colors.border,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -120,7 +133,7 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                           'Filter Activity',
                           style: TextStyle(
                             color: colors.textPrimary,
-                            fontSize: 16.5,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -206,32 +219,23 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                       prefixIcon: Icon(Icons.payments_outlined, size: 20),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
 
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: dateFromController,
-                          decoration: const InputDecoration(
-                            labelText: 'From (YYYY-MM-DD)',
-                            hintText: '2026-01-01',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: dateToController,
-                          decoration: const InputDecoration(
-                            labelText: 'To (YYYY-MM-DD)',
-                            hintText: '2026-12-31',
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'Date Range',
+                    style: TextStyle(
+                      color: colors.textSecondary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
+                  DateRangeFilterSection(
+                    dateFromController: dateFromController,
+                    dateToController: dateToController,
+                    onChanged: () => setModalState(() {}),
+                  ),
+                  const SizedBox(height: 10),
 
                   SwitchListTile(
                     title: const Text(
@@ -315,14 +319,25 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
           IconButton(
             icon: Badge(
               isLabelVisible: txnProvider.hasActiveFilters,
-              backgroundColor: colors.primary,
+              backgroundColor: colors.coral,
               child: const Icon(Icons.tune_rounded),
             ),
             tooltip: 'Filter',
             onPressed: _showFilterModal,
           ),
           IconButton(
-            icon: const Icon(Icons.add_rounded),
+            icon: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: colors.primaryBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.add_rounded,
+                size: 19,
+                color: colors.primarySoft,
+              ),
+            ),
             tooltip: 'New transaction',
             onPressed: () {
               Navigator.push(
@@ -346,121 +361,138 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
           // Search & quick filter controls
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _searchController,
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (val) => txnProvider.setSearch(val),
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: 'Search merchant or store...',
-                    prefixIcon: Icon(
-                      Icons.search_rounded,
-                      size: 20,
-                      color: colors.textMuted,
-                    ),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.close_rounded, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              txnProvider.setSearch('');
-                            },
-                          )
-                        : null,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(26),
-                      borderSide: BorderSide(color: colors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(26),
-                      borderSide: BorderSide(color: colors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(26),
-                      borderSide: BorderSide(color: colors.primary, width: 1.5),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 11,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _FilterPill(
-                        label: 'All',
-                        selected: !txnProvider.hasActiveFilters,
-                        selectedColor: colors.primary,
-                        onTap: () {
-                          _searchController.clear();
-                          txnProvider.resetFilters();
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      _FilterPill(
-                        label: 'Needs review',
-                        selected: txnProvider.flaggedOnly,
-                        selectedColor: colors.riskCritical,
-                        onTap: () => txnProvider.setFlaggedOnly(
-                          !txnProvider.flaggedOnly,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _searchController,
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (val) => txnProvider.setSearch(val),
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Search merchant or store...',
+                        prefixIcon: Icon(
+                          Icons.search_rounded,
+                          size: 20,
+                          color: colors.primarySoft,
+                        ),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  txnProvider.setSearch('');
+                                },
+                              )
+                            : null,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(26),
+                          borderSide: BorderSide(color: colors.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(26),
+                          borderSide: BorderSide(color: colors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(26),
+                          borderSide: BorderSide(
+                            color: colors.primarySoft,
+                            width: 1.6,
+                          ),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 11,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      _FilterPill(
-                        label: txnProvider.cardId != null
-                            ? 'Account filtered'
-                            : 'More filters',
-                        selected:
-                            txnProvider.cardId != null ||
-                            txnProvider.category != null ||
-                            txnProvider.dateFrom != null ||
-                            txnProvider.dateTo != null ||
-                            (txnProvider.minAmount ?? 0) > 0,
-                        selectedColor: colors.violet,
-                        onTap: _showFilterModal,
+                    ),
+                    const SizedBox(height: 10),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _FilterPill(
+                            label: 'All',
+                            selected: !txnProvider.hasActiveFilters,
+                            selectedColor: colors.tealPrimary,
+                            onTap: () {
+                              _searchController.clear();
+                              txnProvider.resetFilters();
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          _FilterPill(
+                            label: 'Needs review',
+                            selected: txnProvider.flaggedOnly,
+                            selectedColor: colors.riskCritical,
+                            onTap: () => txnProvider.setFlaggedOnly(
+                              !txnProvider.flaggedOnly,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _FilterPill(
+                            label: txnProvider.cardId != null
+                                ? 'Account filtered'
+                                : 'More filters',
+                            selected:
+                                txnProvider.cardId != null ||
+                                txnProvider.category != null ||
+                                txnProvider.dateFrom != null ||
+                                txnProvider.dateTo != null ||
+                                (txnProvider.minAmount ?? 0) > 0,
+                            selectedColor: colors.violet,
+                            onTap: _showFilterModal,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
 
           // Count & current page indicator
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    '${NumberFormat.decimalPattern().format(txnProvider.count)} ${txnProvider.count == 1 ? 'transaction' : 'transactions'}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: colors.textMuted,
-                      fontWeight: FontWeight.w500,
-                      fontFeatures: AppTheme.tabularFigures,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
                 ),
-                if (totalPages > 1)
-                  Text(
-                    'Page ${txnProvider.page} of $totalPages',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: colors.textMuted,
-                      fontFeatures: AppTheme.tabularFigures,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${NumberFormat.decimalPattern().format(txnProvider.count)} ${txnProvider.count == 1 ? 'transaction' : 'transactions'}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.textMuted,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: AppTheme.tabularFigures,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-              ],
+                    if (totalPages > 1)
+                      Text(
+                        'Page ${txnProvider.page} of $totalPages',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.textMuted,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: AppTheme.tabularFigures,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
 
@@ -501,16 +533,32 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                 : RefreshIndicator(
                     onRefresh: () =>
                         txnProvider.loadTransactions(page: txnProvider.page),
-                    color: colors.primary,
+                    color: colors.primarySoft,
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 720),
                         child: ListView.builder(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                          itemCount: grouped.length,
-                          itemBuilder: (context, groupIndex) {
-                            final group = grouped[groupIndex];
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                          itemCount:
+                              grouped.length + (totalPages > 1 ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (index == grouped.length) {
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: InlinePaginationBar(
+                                  currentPage: txnProvider.page,
+                                  totalPages: totalPages,
+                                  hasPrevious: txnProvider.hasPrevious,
+                                  hasNext: txnProvider.hasNext,
+                                  isLoading: txnProvider.isLoading,
+                                  onPrevious: () => txnProvider.previousPage(),
+                                  onNext: () => txnProvider.nextPage(),
+                                ),
+                              );
+                            }
+
+                            final group = grouped[index];
                             final double daySpendDisplay = group.items
                                 .where((t) => !t.isReceived)
                                 .fold<double>(
@@ -543,26 +591,37 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                                             style: TextStyle(
                                               color: colors.textSecondary,
                                               fontSize: 12.5,
-                                              fontWeight: FontWeight.w600,
+                                              fontWeight: FontWeight.w700,
                                             ),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
                                         if (daySpendDisplay > 0)
-                                          Text(
-                                            currencyProvider.format(
-                                              daySpendDisplay,
-                                              isSourceUsd: false,
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 9,
+                                              vertical: 3,
                                             ),
-                                            style: TextStyle(
-                                              color: colors.textMuted,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                              fontFeatures:
-                                                  AppTheme.tabularFigures,
+                                            decoration: BoxDecoration(
+                                              color: colors.surfaceMuted,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
                                             ),
-                                            maxLines: 1,
+                                            child: Text(
+                                              currencyProvider.format(
+                                                daySpendDisplay,
+                                                isSourceUsd: false,
+                                              ),
+                                              style: TextStyle(
+                                                color: colors.textSecondary,
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                                fontFeatures:
+                                                    AppTheme.tabularFigures,
+                                              ),
+                                              maxLines: 1,
+                                            ),
                                           ),
                                       ],
                                     ),
@@ -570,40 +629,45 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                                   Container(
                                     decoration: BoxDecoration(
                                       color: colors.surface,
-                                      borderRadius: BorderRadius.circular(14),
+                                      borderRadius: BorderRadius.circular(18),
                                       border: Border.all(color: colors.border),
+                                      boxShadow: colors.cardShadow,
                                     ),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: Column(
-                                      children: [
-                                        for (
-                                          int i = 0;
-                                          i < group.items.length;
-                                          i++
-                                        ) ...[
-                                          if (i > 0)
-                                            Divider(
-                                              height: 1,
-                                              indent: 68,
-                                              color: colors.borderSubtle,
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      borderRadius: BorderRadius.circular(18),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: Column(
+                                        children: [
+                                          for (
+                                            int i = 0;
+                                            i < group.items.length;
+                                            i++
+                                          ) ...[
+                                            if (i > 0)
+                                              Divider(
+                                                height: 1,
+                                                indent: 70,
+                                                color: colors.borderSubtle,
+                                              ),
+                                            TransactionCard(
+                                              transaction: group.items[i],
+                                              onTap: () {
+                                                final txn = group.items[i];
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        TransactionDetailScreen(
+                                                          transaction: txn,
+                                                        ),
+                                                  ),
+                                                );
+                                              },
                                             ),
-                                          TransactionCard(
-                                            transaction: group.items[i],
-                                            onTap: () {
-                                              final txn = group.items[i];
-                                              Navigator.push(
-                                                context,
-                                                MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      TransactionDetailScreen(
-                                                        transaction: txn,
-                                                      ),
-                                                ),
-                                              );
-                                            },
-                                          ),
+                                          ],
                                         ],
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -615,64 +679,6 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                     ),
                   ),
           ),
-
-          // Non-overlapping pagination bar
-          if (totalPages > 1)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                border: Border(top: BorderSide(color: colors.border, width: 1)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed:
-                          txnProvider.hasPrevious && !txnProvider.isLoading
-                          ? () => txnProvider.previousPage()
-                          : null,
-                      icon: const Icon(Icons.chevron_left_rounded, size: 18),
-                      label: const Text('Prev'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 38),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                      ),
-                    ),
-                    Flexible(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          'Page ${txnProvider.page} of $totalPages',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: AppTheme.tabularFigures,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: txnProvider.hasNext && !txnProvider.isLoading
-                          ? () => txnProvider.nextPage()
-                          : null,
-                      icon: const Icon(Icons.chevron_right_rounded, size: 18),
-                      label: const Text('Next'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 38),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -713,7 +719,7 @@ class _FilterPill extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7.5),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(

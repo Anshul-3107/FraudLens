@@ -37,7 +37,9 @@ void main() {
       expect(darkColors.isDark, isTrue);
       expect(darkColors.background, const Color(0xFF0A0A0A));
       expect(darkColors.surface, const Color(0xFF141414));
-      expect(darkColors.tealPrimary, const Color(0xFF3B82F6));
+      expect(darkColors.tealPrimary, const Color(0xFF0D9488));
+      expect(darkColors.tealLight, const Color(0xFF2DD4BF));
+      expect(darkColors.coral, const Color(0xFFFF7D61));
       expect(darkColors.textPrimary, const Color(0xFFFAFAFA));
     });
 
@@ -45,10 +47,11 @@ void main() {
       final lightColors = AppColors.light;
 
       expect(lightColors.isDark, isFalse);
-      expect(lightColors.background, const Color(0xFFF7F7F8));
+      expect(lightColors.background, const Color(0xFFFAF8F5));
       expect(lightColors.surface, Colors.white);
-      expect(lightColors.tealPrimary, const Color(0xFF2563EB));
-      expect(lightColors.textPrimary, const Color(0xFF111113));
+      expect(lightColors.tealPrimary, const Color(0xFF0D9488));
+      expect(lightColors.coral, const Color(0xFFFF6B4A));
+      expect(lightColors.textPrimary, const Color(0xFF181615));
     });
 
     test('AppTheme creates valid ThemeData with AppColors extension', () {

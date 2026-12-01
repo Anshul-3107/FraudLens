@@ -8,6 +8,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/investigation_card.dart';
 import '../../widgets/loading_indicator.dart';
+import '../../widgets/pagination_bar.dart';
 
 /// Reusable Investigation History list view used both standalone and inside Alerts > History.
 class InvestigationsFeedView extends StatefulWidget {
@@ -37,34 +38,40 @@ class _InvestigationsFeedViewState extends State<InvestigationsFeedView> {
 
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  '${NumberFormat.decimalPattern().format(invProvider.count)} past reviews',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colors.textMuted,
-                    fontWeight: FontWeight.w500,
-                    fontFeatures: AppTheme.tabularFigures,
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${NumberFormat.decimalPattern().format(invProvider.count)} past reviews',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.textMuted,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: AppTheme.tabularFigures,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                  if (totalPages > 1)
+                    Text(
+                      'Page ${invProvider.page} of $totalPages',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.textMuted,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: AppTheme.tabularFigures,
+                      ),
+                    ),
+                ],
               ),
-              if (totalPages > 1)
-                Text(
-                  'Page ${invProvider.page} of $totalPages',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colors.textMuted,
-                    fontFeatures: AppTheme.tabularFigures,
-                  ),
-                ),
-            ],
+            ),
           ),
         ),
         Expanded(
@@ -82,21 +89,35 @@ class _InvestigationsFeedViewState extends State<InvestigationsFeedView> {
               ? const EmptyStateView(
                   icon: Icons.history_rounded,
                   title: 'No Review History',
-                  message: 'Decisions you record on flagged transactions will appear here for reference.',
+                  message:
+                      'Decisions you record on flagged transactions will appear here for reference.',
                 )
               : RefreshIndicator(
                   onRefresh: () =>
                       invProvider.loadInvestigations(page: invProvider.page),
-                  color: colors.primary,
+                  color: colors.primarySoft,
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 720),
                       child: ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                        itemCount: invProvider.investigations.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                        itemCount:
+                            invProvider.investigations.length +
+                            (totalPages > 1 ? 1 : 0),
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
+                          if (index == invProvider.investigations.length) {
+                            return InlinePaginationBar(
+                              currentPage: invProvider.page,
+                              totalPages: totalPages,
+                              hasPrevious: invProvider.hasPrevious,
+                              hasNext: invProvider.hasNext,
+                              isLoading: invProvider.isLoading,
+                              onPrevious: () => invProvider.previousPage(),
+                              onNext: () => invProvider.nextPage(),
+                            );
+                          }
                           return InvestigationCard(
                             investigation: invProvider.investigations[index],
                           );
@@ -106,61 +127,6 @@ class _InvestigationsFeedViewState extends State<InvestigationsFeedView> {
                   ),
                 ),
         ),
-        if (totalPages > 1)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              border: Border(top: BorderSide(color: colors.border, width: 1)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: invProvider.hasPrevious && !invProvider.isLoading
-                        ? () => invProvider.previousPage()
-                        : null,
-                    icon: const Icon(Icons.chevron_left_rounded, size: 18),
-                    label: const Text('Prev'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 38),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                    ),
-                  ),
-                  Flexible(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Text(
-                        'Page ${invProvider.page} of $totalPages',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: colors.textPrimary,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: AppTheme.tabularFigures,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: invProvider.hasNext && !invProvider.isLoading
-                        ? () => invProvider.nextPage()
-                        : null,
-                    icon: const Icon(Icons.chevron_right_rounded, size: 18),
-                    label: const Text('Next'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 38),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
       ],
     );
   }

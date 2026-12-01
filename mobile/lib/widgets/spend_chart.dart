@@ -17,6 +17,19 @@ class MonthlySpendChart extends StatelessWidget {
     this.isSourceUsd = true,
   });
 
+  String _formatMonthLabel(String raw) {
+    final parts = raw.split('-');
+    if (parts.length == 2 && parts[0].length >= 4) {
+      final monthNum = int.tryParse(parts[1]);
+      if (monthNum != null && monthNum >= 1 && monthNum <= 12) {
+        final dt = DateTime(int.tryParse(parts[0]) ?? 2026, monthNum);
+        return DateFormat("MMM ''yy").format(dt);
+      }
+      return '${parts[1]}/${parts[0].substring(2)}';
+    }
+    return raw;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -26,6 +39,10 @@ class MonthlySpendChart extends StatelessWidget {
       return Container(
         height: 150,
         alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: colors.surfaceMuted.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(14),
+        ),
         child: Text(
           'No monthly activity yet.',
           style: TextStyle(color: colors.textMuted, fontSize: 13),
@@ -46,7 +63,7 @@ class MonthlySpendChart extends StatelessWidget {
       convertedTotals.add(displayTotal);
       if (displayTotal > maxSpend) maxSpend = displayTotal;
     }
-    final maxY = maxSpend * 1.15;
+    final maxY = maxSpend * 1.18;
 
     final spots = <FlSpot>[];
     for (int i = 0; i < data.length; i++) {
@@ -57,16 +74,56 @@ class MonthlySpendChart extends StatelessWidget {
         ? 1.0
         : (data.length - 1).toDouble();
 
+    final lineGradient = LinearGradient(
+      colors: [
+        colors.primarySoft,
+        colors.amber,
+        colors.coral,
+      ],
+    );
+
     return SizedBox(
-      height: 170,
+      height: 184,
       child: LineChart(
         LineChartData(
+          lineTouchData: LineTouchData(
+            enabled: true,
+            handleBuiltInTouches: true,
+            touchTooltipData: LineTouchTooltipData(
+              getTooltipColor: (_) =>
+                  colors.isDark ? colors.surfaceElevated : colors.textPrimary,
+              tooltipBorderRadius: BorderRadius.circular(10),
+              getTooltipItems: (touchedSpots) {
+                return touchedSpots.map((spot) {
+                  final idx = spot.x.toInt();
+                  final monthLabel = idx >= 0 && idx < data.length
+                      ? _formatMonthLabel(data[idx].month)
+                      : '';
+                  final amountLabel = currencyProvider.formatCompact(
+                    spot.y,
+                    isSourceUsd: false,
+                  );
+                  return LineTooltipItem(
+                    '$monthLabel\n$amountLabel',
+                    const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 11.5,
+                    ),
+                  );
+                }).toList();
+              },
+            ),
+          ),
           gridData: FlGridData(
             show: true,
             drawVerticalLine: false,
             horizontalInterval: maxY / 4 > 0 ? maxY / 4 : 25,
-            getDrawingHorizontalLine: (value) =>
-                FlLine(color: colors.borderSubtle, strokeWidth: 1),
+            getDrawingHorizontalLine: (value) => FlLine(
+              color: colors.borderSubtle,
+              strokeWidth: 1,
+              dashArray: [4, 4],
+            ),
           ),
           titlesData: FlTitlesData(
             leftTitles: AxisTitles(
@@ -96,7 +153,7 @@ class MonthlySpendChart extends StatelessWidget {
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
-                reservedSize: 24,
+                reservedSize: 26,
                 interval: 1,
                 getTitlesWidget: (value, meta) {
                   final index = value.toInt();
@@ -107,13 +164,13 @@ class MonthlySpendChart extends StatelessWidget {
                         ? '${parts[1]}/${parts[0].substring(2)}'
                         : monthStr;
                     return Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.only(top: 8),
                       child: Text(
                         label,
                         style: TextStyle(
                           color: colors.textMuted,
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                           fontFeatures: AppTheme.tabularFigures,
                         ),
                       ),
@@ -139,17 +196,19 @@ class MonthlySpendChart extends StatelessWidget {
             LineChartBarData(
               spots: spots,
               isCurved: data.length > 2,
-              curveSmoothness: 0.3,
-              color: colors.tealPrimary,
-              barWidth: 2.6,
+              curveSmoothness: 0.34,
+              gradient: lineGradient,
+              barWidth: 3.2,
               isStrokeCapRound: true,
               dotData: FlDotData(
-                show: data.length <= 4,
+                show: data.length <= 6,
                 getDotPainter: (spot, percent, barData, index) =>
                     FlDotCirclePainter(
-                      radius: 3.5,
-                      color: colors.tealPrimary,
-                      strokeWidth: 2,
+                      radius: 4.0,
+                      color: index == data.length - 1
+                          ? colors.coral
+                          : colors.primarySoft,
+                      strokeWidth: 2.2,
                       strokeColor: colors.surface,
                     ),
               ),
@@ -159,10 +218,13 @@ class MonthlySpendChart extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    colors.tealPrimary.withValues(
-                      alpha: colors.isDark ? 0.24 : 0.14,
+                    colors.primarySoft.withValues(
+                      alpha: colors.isDark ? 0.28 : 0.22,
                     ),
-                    colors.tealPrimary.withValues(alpha: 0.0),
+                    colors.coral.withValues(
+                      alpha: colors.isDark ? 0.08 : 0.06,
+                    ),
+                    colors.surface.withValues(alpha: 0.0),
                   ],
                 ),
               ),
@@ -193,6 +255,10 @@ class CategorySpendBreakdown extends StatelessWidget {
       return Container(
         height: 90,
         alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: colors.surfaceMuted.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(14),
+        ),
         child: Text(
           'No category spending recorded yet.',
           style: TextStyle(color: colors.textMuted, fontSize: 13),
@@ -201,102 +267,183 @@ class CategorySpendBreakdown extends StatelessWidget {
     }
 
     double maxTotal = 1.0;
+    double sumAll = 0.0;
     for (final c in categories) {
       if (c.total > maxTotal) maxTotal = c.total;
+      if (c.total > 0) sumAll += c.total;
     }
 
     final topCategories = categories.take(6).toList();
+    final chartCategories = topCategories.where((c) => c.total > 0).toList();
 
     return Column(
-      children: topCategories.map((c) {
-        final progress = (c.total / maxTotal).clamp(0.03, 1.0);
-        final catColor = colors.getCategoryColor(c.category);
-        final catBg = colors.getCategoryBg(c.category);
-        final catIcon = colors.getCategoryIcon(c.category);
-        final label = AppColors.friendlyCategoryName(c.category);
-        final amountText = currencyProvider.format(
-          c.total,
-          isSourceUsd: isSourceUsd,
-          decimalDigits: 0,
-        );
-
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 14.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: catBg,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Icon(catIcon, size: 16, color: catColor),
+      children: [
+        if (chartCategories.length >= 2 && sumAll > 0) ...[
+          SizedBox(
+            height: 150,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                PieChart(
+                  PieChartData(
+                    sectionsSpace: 3,
+                    centerSpaceRadius: 42,
+                    startDegreeOffset: -90,
+                    sections: chartCategories.map((c) {
+                      final catColor = colors.getCategoryColor(c.category);
+                      return PieChartSectionData(
+                        value: c.total,
+                        color: catColor,
+                        radius: 22,
+                        showTitle: false,
+                      );
+                    }).toList(),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${chartCategories.length}',
                       style: TextStyle(
                         color: colors.textPrimary,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: AppTheme.tabularFigures,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 135),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            amountText,
+                    Text(
+                      'Categories',
+                      style: TextStyle(
+                        color: colors.textMuted,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+        ...topCategories.map((c) {
+          final progress = (c.total / maxTotal).clamp(0.04, 1.0);
+          final sharePercent = sumAll > 0
+              ? ((c.total / sumAll) * 100).round().clamp(1, 100)
+              : 0;
+          final catColor = colors.getCategoryColor(c.category);
+          final catBg = colors.getCategoryBg(c.category);
+          final catIcon = colors.getCategoryIcon(c.category);
+          final label = AppColors.friendlyCategoryName(c.category);
+          final amountText = currencyProvider.format(
+            c.total,
+            isSourceUsd: isSourceUsd,
+            decimalDigits: 0,
+          );
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: colors.isDark
+                  ? colors.surfaceElevated
+                  : colors.surfaceMuted.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: catColor.withValues(alpha: 0.16)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: catBg,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(catIcon, size: 17, color: catColor),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: colors.textPrimary,
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
-                              fontFeatures: AppTheme.tabularFigures,
+                            ),
+                          ),
+                          if (sumAll > 0)
+                            Text(
+                              '$sharePercent% of top spend',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: catColor,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 135),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              amountText,
+                              style: TextStyle(
+                                color: colors.textPrimary,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: AppTheme.tabularFigures,
+                              ),
+                              maxLines: 1,
+                            ),
+                          ),
+                          Text(
+                            '${NumberFormat.decimalPattern().format(c.count)} ${c.count == 1 ? 'payment' : 'payments'}',
+                            style: TextStyle(
+                              color: colors.textMuted,
+                              fontSize: 11,
                             ),
                             maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        Text(
-                          '${NumberFormat.decimalPattern().format(c.count)} ${c.count == 1 ? 'payment' : 'payments'}',
-                          style: TextStyle(
-                            color: colors.textMuted,
-                            fontSize: 11,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  backgroundColor: catBg,
-                  valueColor: AlwaysStoppedAnimation<Color>(catColor),
-                  minHeight: 4.5,
+                  ],
                 ),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    backgroundColor: catBg,
+                    valueColor: AlwaysStoppedAnimation<Color>(catColor),
+                    minHeight: 5,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
     );
   }
 }

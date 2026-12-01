@@ -40,6 +40,16 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
     return palette[index % palette.length];
   }
 
+  Color _promptBg(AppColors colors, int index) {
+    final palette = [
+      colors.amberBg,
+      colors.roseBg,
+      colors.riskLowBg,
+      colors.cyanBg,
+    ];
+    return palette[index % palette.length];
+  }
+
   @override
   void initState() {
     super.initState();
@@ -103,15 +113,24 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
         height: availableHeight,
         decoration: BoxDecoration(
           color: colors.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border(
             top: BorderSide(color: colors.border),
             left: BorderSide(color: colors.border),
             right: BorderSide(color: colors.border),
           ),
         ),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
+            // Warm Gradient Top Accent Strip
+            Container(
+              height: 4,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: colors.richieGradient),
+              ),
+            ),
+
             // Drag handle & Header
             Container(
               padding: const EdgeInsets.fromLTRB(20, 10, 12, 12),
@@ -122,7 +141,7 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
                 children: [
                   Center(
                     child: Container(
-                      width: 36,
+                      width: 38,
                       height: 4,
                       margin: const EdgeInsets.only(bottom: 10),
                       decoration: BoxDecoration(
@@ -133,15 +152,21 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
                   ),
                   Row(
                     children: [
-                      CircleAvatar(
-                        radius: 18,
-                        backgroundColor: colors.tealPrimary.withValues(
-                          alpha: 0.14,
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: colors.richieGradient,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(
-                          Icons.chat_bubble_rounded,
-                          color: colors.tealPrimary,
-                          size: 18,
+                        child: const Icon(
+                          Icons.auto_awesome_rounded,
+                          color: Colors.white,
+                          size: 20,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -153,7 +178,7 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
                               'Richie',
                               style: theme.textTheme.titleMedium?.copyWith(
                                 color: colors.textPrimary,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -213,10 +238,10 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
               ),
             ),
 
-            // Quick suggestions
+            // Playful Colorful Quick Suggestions
             if (messages.length <= 2 && !chatProvider.isLoading)
               SizedBox(
-                height: 44,
+                height: 46,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(
@@ -228,6 +253,7 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
                   itemBuilder: (context, i) {
                     final prompt = _quickPrompts[i];
                     final chipColor = _promptColor(colors, i);
+                    final chipBg = _promptBg(colors, i);
                     return ActionChip(
                       avatar: Icon(prompt.icon, size: 15, color: chipColor),
                       label: Text(
@@ -235,11 +261,11 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
                         style: TextStyle(
                           color: colors.textPrimary,
                           fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      backgroundColor: colors.surfaceMuted,
-                      side: BorderSide(color: colors.border),
+                      backgroundColor: chipBg,
+                      side: BorderSide(color: chipColor.withValues(alpha: 0.3)),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
                       ),
@@ -249,7 +275,7 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
                 ),
               ),
 
-            // Clean Input Bar (no double border inside pill)
+            // Clean Input Bar
             Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
               decoration: BoxDecoration(
@@ -298,9 +324,11 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Material(
-                      color: colors.tealPrimary,
-                      shape: const CircleBorder(),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: colors.richieGradient),
+                        shape: BoxShape.circle,
+                      ),
                       child: IconButton(
                         icon: const Icon(
                           Icons.arrow_upward_rounded,
@@ -334,23 +362,30 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isUser) ...[
-            CircleAvatar(
-              radius: 13,
-              backgroundColor: colors.tealPrimary.withValues(alpha: 0.14),
-              child: Icon(
-                Icons.chat_bubble_rounded,
-                color: colors.tealPrimary,
-                size: 13,
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: colors.richieGradient),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: const Icon(
+                Icons.auto_awesome_rounded,
+                color: Colors.white,
+                size: 14,
               ),
             ),
             const SizedBox(width: 8),
           ],
           Flexible(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
-                color: isUser ? colors.tealPrimary : colors.surfaceMuted,
-                borderRadius: BorderRadius.circular(16).copyWith(
+                gradient: isUser
+                    ? LinearGradient(colors: colors.safeHeroGradient)
+                    : null,
+                color: isUser ? null : colors.surfaceMuted,
+                borderRadius: BorderRadius.circular(18).copyWith(
                   bottomRight: isUser ? const Radius.circular(4) : null,
                   bottomLeft: !isUser ? const Radius.circular(4) : null,
                 ),
@@ -360,7 +395,7 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: isUser ? Colors.white : colors.textPrimary,
                   fontSize: 13.5,
-                  height: 1.4,
+                  height: 1.42,
                 ),
               ),
             ),
@@ -376,13 +411,17 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 13,
-            backgroundColor: colors.tealPrimary.withValues(alpha: 0.14),
-            child: Icon(
-              Icons.chat_bubble_rounded,
-              color: colors.tealPrimary,
-              size: 13,
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: colors.richieGradient),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: const Icon(
+              Icons.auto_awesome_rounded,
+              color: Colors.white,
+              size: 14,
             ),
           ),
           const SizedBox(width: 8),
@@ -400,7 +439,7 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
                   height: 13,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: colors.tealPrimary,
+                    color: colors.coral,
                   ),
                 ),
                 const SizedBox(width: 8),

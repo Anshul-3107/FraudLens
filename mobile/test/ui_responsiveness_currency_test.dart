@@ -21,9 +21,11 @@ import 'package:fraudlens/providers/investigation_provider.dart';
 import 'package:fraudlens/providers/theme_provider.dart';
 import 'package:fraudlens/providers/transaction_provider.dart';
 import 'package:fraudlens/screens/alerts/alert_detail_screen.dart';
+import 'package:fraudlens/screens/alerts/alerts_list_screen.dart';
 import 'package:fraudlens/screens/cards/cards_list_screen.dart';
 import 'package:fraudlens/screens/chat/richie_chat_sheet.dart';
-import 'package:fraudlens/screens/dashboard/dashboard_screen.dart';
+import 'package:fraudlens/screens/navigation/app_shell.dart';
+import 'package:fraudlens/screens/transactions/create_transaction_screen.dart';
 import 'package:fraudlens/screens/transactions/transaction_detail_screen.dart';
 import 'package:fraudlens/screens/transactions/transactions_list_screen.dart';
 import 'package:fraudlens/services/alert_service.dart';
@@ -129,6 +131,7 @@ Widget createTestAppWithProviders({
   AlertService? alertService,
   EdgeInsets viewInsets = EdgeInsets.zero,
   double textScale = 1.0,
+  ThemeData? theme,
 }) {
   return MultiProvider(
     providers: [
@@ -186,7 +189,7 @@ Widget createTestAppWithProviders({
       ChangeNotifierProvider(create: (_) => ChatProvider()),
     ],
     child: MaterialApp(
-      theme: AppTheme.darkTheme,
+      theme: theme ?? AppTheme.darkTheme,
       home: MediaQuery(
         data: MediaQueryData(
           size: size,
@@ -321,7 +324,7 @@ void main() {
             textScale: 1.25,
             currencyProvider: currencyProvider,
             summaryService: _MockSummaryService(inrSummary),
-            child: const DashboardScreen(),
+            child: const AppShell(),
           ),
         );
 
@@ -338,7 +341,7 @@ void main() {
     );
 
     testWidgets(
-      'Home screen hides calm status banner when openAlerts == 0 and keeps Ask Richie FAB without overflow on 320px',
+      'Home screen shows Protection Active when openAlerts == 0 and keeps global Ask Richie FAB without overflow on 320px',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         await tester.binding.setSurfaceSize(const Size(320, 640));
@@ -365,7 +368,7 @@ void main() {
             textScale: 1.0,
             currencyProvider: currencyProvider,
             summaryService: _MockSummaryService(cleanSummary),
-            child: const DashboardScreen(),
+            child: const AppShell(),
           ),
         );
 
@@ -373,10 +376,26 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         expect(tester.takeException(), isNull);
-        expect(find.text('All recent activity looks normal'), findsNothing);
+        expect(find.text('Protection Active'), findsOneWidget);
         expect(find.byType(FloatingActionButton), findsOneWidget);
         expect(find.text('Ask Richie'), findsOneWidget);
         expect(find.text('₹420.00'), findsOneWidget);
+
+        // Verify Ask Richie FAB remains accessible across all 4 tabs
+        await tester.tap(find.text('Activity').last);
+        await tester.pumpAndSettle();
+        expect(find.byType(FloatingActionButton), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.text('Alerts').last);
+        await tester.pumpAndSettle();
+        expect(find.byType(FloatingActionButton), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.text('Accounts').last);
+        await tester.pumpAndSettle();
+        expect(find.byType(FloatingActionButton), findsOneWidget);
+        expect(tester.takeException(), isNull);
       },
     );
   });
@@ -687,6 +706,87 @@ void main() {
         expect(find.text('Richie'), findsOneWidget);
         expect(find.text('AI ASSISTANT'), findsNothing);
         expect(find.text('FraudLens Security Copilot'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Light mode AppShell renders all 4 tabs and global Richie FAB cleanly on 320px width',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await tester.binding.setSurfaceSize(const Size(320, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(
+          createTestAppWithProviders(
+            size: const Size(320, 640),
+            theme: AppTheme.lightTheme,
+            child: const AppShell(),
+          ),
+        );
+
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.takeException(), isNull);
+        expect(find.byType(FloatingActionButton), findsOneWidget);
+
+        for (final label in ['Activity', 'Alerts', 'Accounts', 'Home']) {
+          await tester.tap(find.text(label).last);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.byType(FloatingActionButton), findsOneWidget);
+        }
+      },
+    );
+
+    testWidgets(
+      'CreateTransactionScreen renders category chips and collapsible advanced details on 320px',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await tester.binding.setSurfaceSize(const Size(320, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(
+          createTestAppWithProviders(
+            size: const Size(320, 640),
+            child: const CreateTransactionScreen(),
+          ),
+        );
+
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.takeException(), isNull);
+        expect(find.text('Check Payment'), findsOneWidget);
+        expect(find.text('Check & Record'), findsOneWidget);
+        expect(find.text('Latitude'), findsNothing);
+
+        await tester.ensureVisible(find.textContaining('More details'));
+        await tester.tap(find.textContaining('More details'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(tester.takeException(), isNull);
+        expect(find.text('Latitude'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'AlertsListScreen renders alert cards without overflow on 320px width',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await tester.binding.setSurfaceSize(const Size(320, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(
+          createTestAppWithProviders(
+            size: const Size(320, 640),
+            child: const AlertsListScreen(),
+          ),
+        );
+
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.takeException(), isNull);
+        expect(find.text('Alerts'), findsWidgets);
+        expect(find.text('History'), findsOneWidget);
       },
     );
   });

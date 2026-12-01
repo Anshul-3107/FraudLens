@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 class AppColors extends ThemeExtension<AppColors> {
   final Color background;
   final Color surface;
+  final Color surfaceElevated;
   final Color surfaceMuted;
   final Color border;
   final Color borderSubtle;
@@ -14,6 +15,10 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color textMuted;
   final Color tealPrimary;
   final Color tealLight;
+  final Color coral;
+  final Color coralBg;
+  final Color tangerine;
+  final Color tangerineBg;
   final Color emerald;
   final Color emeraldDark;
   final Color riskCritical;
@@ -39,6 +44,7 @@ class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
     required this.background,
     required this.surface,
+    required this.surfaceElevated,
     required this.surfaceMuted,
     required this.border,
     required this.borderSubtle,
@@ -47,6 +53,10 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.textMuted,
     required this.tealPrimary,
     required this.tealLight,
+    required this.coral,
+    required this.coralBg,
+    required this.tangerine,
+    required this.tangerineBg,
     required this.emerald,
     required this.emeraldDark,
     required this.riskCritical,
@@ -71,91 +81,178 @@ class AppColors extends ThemeExtension<AppColors> {
   });
 
   static const AppColors light = AppColors(
-    background: Color(0xFFF7F7F8), // Crisp neutral off-white
-    surface: Color(0xFFFFFFFF), // Pure white elevated card
-    surfaceMuted: Color(0xFFF1F2F4), // Neutral light pill fill
-    border: Color(0xFFE4E5E9), // Clean hairline border
-    borderSubtle: Color(0xFFEEEEF1), // Ultra-light inner divider
-    textPrimary: Color(0xFF111113), // Deep neutral ink
-    textSecondary: Color(0xFF52525B), // Neutral Zinc 600
-    textMuted: Color(0xFF71717A), // Neutral Zinc 500
-    tealPrimary: Color(0xFF2563EB), // Crisp Fintech Cobalt Blue
-    tealLight: Color(0xFF3B82F6), // Bright Cobalt
-    emerald: Color(0xFF16A34A), // Clean positive green (credits/safe only)
-    emeraldDark: Color(0xFF15803D),
-    riskCritical: Color(0xFFDC2626), // Alert Red
+    background: Color(0xFFFAF8F5), // Warm soft alabaster canvas
+    surface: Color(0xFFFFFFFF), // Crisp elevated white card
+    surfaceElevated: Color(0xFFFFFDF9), // Warm cream highlight surface
+    surfaceMuted: Color(0xFFF3EFEA), // Warm sand pill fill
+    border: Color(0xFFE7E1D8), // Warm stone hairline
+    borderSubtle: Color(0xFFF2EDE6), // Soft inner divider
+    textPrimary: Color(0xFF181615), // Deep warm charcoal ink
+    textSecondary: Color(0xFF57534E), // Warm Stone 600
+    textMuted: Color(0xFF78716C), // Warm Stone 500
+    tealPrimary: Color(0xFF0D9488), // Vibrant Tropical Teal
+    tealLight: Color(0xFF14B8A6), // Bright Mint-Teal
+    coral: Color(0xFFFF6B4A), // Warm Playful Coral
+    coralBg: Color(0xFFFFEFEA),
+    tangerine: Color(0xFFF97316), // Sunny Tangerine
+    tangerineBg: Color(0xFFFFF3E6),
+    emerald: Color(0xFF10B981), // Fresh Mint Emerald
+    emeraldDark: Color(0xFF059669),
+    riskCritical: Color(0xFFEF4444), // Warm Coral Red
     riskCriticalBg: Color(0xFFFEF2F2),
-    riskHigh: Color(0xFFEA580C), // High-risk Orange
-    riskHighBg: Color(0xFFFFF7ED),
-    riskMedium: Color(0xFFD97706), // Warning Amber
+    riskHigh: Color(0xFFF97316), // Vibrant Tangerine
+    riskHighBg: Color(0xFFFFF4ED),
+    riskMedium: Color(0xFFF59E0B), // Marigold Honey
     riskMediumBg: Color(0xFFFFFBEB),
-    riskLow: Color(0xFF16A34A),
-    riskLowBg: Color(0xFFF0FDF4),
-    indigo: Color(0xFF4F46E5),
+    riskLow: Color(0xFF10B981),
+    riskLowBg: Color(0xFFECFDF5),
+    indigo: Color(0xFF6366F1),
     indigoBg: Color(0xFFEEF2FF),
-    violet: Color(0xFF7C3AED),
+    violet: Color(0xFF8B5CF6),
     violetBg: Color(0xFFF5F3FF),
-    cyan: Color(0xFF0284C7),
-    cyanBg: Color(0xFFE0F2FE),
-    amber: Color(0xFFD97706),
+    cyan: Color(0xFF06B6D4),
+    cyanBg: Color(0xFFECFEFF),
+    amber: Color(0xFFF59E0B),
     amberBg: Color(0xFFFEF3C7),
-    rose: Color(0xFFE11D48),
+    rose: Color(0xFFF43F5E),
     roseBg: Color(0xFFFFE4E6),
     isDark: false,
   );
 
   static const AppColors dark = AppColors(
-    background: Color(
-      0xFF0A0A0A,
-    ), // True neutral pure dark canvas (no blue tint)
-    surface: Color(0xFF141414), // Pure neutral charcoal surface
-    surfaceMuted: Color(0xFF1F1F21), // Neutral elevated fill
-    border: Color(0xFF262628), // Neutral hairline border
-    borderSubtle: Color(0xFF1C1C1E), // Quiet inner hairline
+    background: Color(0xFF0A0A0A), // Pure neutral black canvas (zero blue tint)
+    surface: Color(0xFF141414), // Pure neutral charcoal plate
+    surfaceElevated: Color(0xFF1A1A1C), // Pure dark lifted plate
+    surfaceMuted: Color(0xFF1F1F21), // Pure neutral graphite pill fill
+    border: Color(0xFF28282A), // Neutral hairline border
+    borderSubtle: Color(0xFF1E1E20), // Quiet inner hairline
     textPrimary: Color(0xFFFAFAFA), // Crisp pure off-white
-    textSecondary: Color(0xFFA1A1A6), // Neutral gray secondary
-    textMuted: Color(0xFF737378), // Neutral gray muted
-    tealPrimary: Color(0xFF3B82F6), // Vibrant Cobalt Blue
-    tealLight: Color(0xFF60A5FA), // Soft Sky Cobalt for active text/icons
-    emerald: Color(0xFF22C55E), // Fresh positive green
-    emeraldDark: Color(0xFF4ADE80),
-    riskCritical: Color(0xFFF87171),
-    riskCriticalBg: Color(0x22EF4444),
+    textSecondary: Color(0xFFA8A8AE), // Neutral warm-gray secondary
+    textMuted: Color(0xFF7A7A82), // Neutral gray muted
+    tealPrimary: Color(0xFF0D9488), // Rich Teal for crisp white CTA text
+    tealLight: Color(0xFF2DD4BF), // Luminous Mint-Teal on pure dark
+    coral: Color(0xFFFF7D61), // Luminous Sunset Coral
+    coralBg: Color(0x28FF6B4A),
+    tangerine: Color(0xFFFB923C), // Glowing Tangerine
+    tangerineBg: Color(0x28FB923C),
+    emerald: Color(0xFF34D399), // Luminous Mint Emerald
+    emeraldDark: Color(0xFF10B981),
+    riskCritical: Color(0xFFFB7185),
+    riskCriticalBg: Color(0x26FB7185),
     riskHigh: Color(0xFFFB923C),
-    riskHighBg: Color(0x22F97316),
+    riskHighBg: Color(0x26FB923C),
     riskMedium: Color(0xFFFBBF24),
-    riskMediumBg: Color(0x22F59E0B),
-    riskLow: Color(0xFF4ADE80),
-    riskLowBg: Color(0x2222C55E),
+    riskMediumBg: Color(0x26FBBF24),
+    riskLow: Color(0xFF34D399),
+    riskLowBg: Color(0x2634D399),
     indigo: Color(0xFF818CF8),
-    indigoBg: Color(0x226366F1),
-    violet: Color(0xFFA78BFA),
-    violetBg: Color(0x228B5CF6),
-    cyan: Color(0xFF38BDF8),
-    cyanBg: Color(0x220EA5E9),
+    indigoBg: Color(0x26818CF8),
+    violet: Color(0xFFC084FC),
+    violetBg: Color(0x26C084FC),
+    cyan: Color(0xFF22D3EE),
+    cyanBg: Color(0x2622D3EE),
     amber: Color(0xFFFBBF24),
-    amberBg: Color(0x22F59E0B),
-    rose: Color(0xFFFB7185),
-    roseBg: Color(0x22F43F5E),
+    amberBg: Color(0x26FBBF24),
+    rose: Color(0xFFF472B6),
+    roseBg: Color(0x26F472B6),
     isDark: true,
   );
 
   Color get primary => tealPrimary;
   Color get primarySoft => tealLight;
-  Color get primaryBg => tealPrimary.withValues(alpha: isDark ? 0.16 : 0.10);
+  Color get primaryBg =>
+      (isDark ? tealLight : tealPrimary).withValues(alpha: isDark ? 0.16 : 0.11);
   Color get surfaceSubtle => surfaceMuted;
   Color get shadow =>
-      isDark ? const Color(0x00000000) : const Color(0x08000000);
+      isDark ? const Color(0x33000000) : const Color(0x12181615);
 
   List<BoxShadow> get cardShadow => isDark
-      ? const []
+      ? const [
+          BoxShadow(
+            color: Color(0x28000000),
+            offset: Offset(0, 4),
+            blurRadius: 12,
+          ),
+        ]
       : const [
           BoxShadow(
-            color: Color(0x06000000),
+            color: Color(0x0D181615),
+            offset: Offset(0, 4),
+            blurRadius: 14,
+          ),
+          BoxShadow(
+            color: Color(0x06181615),
             offset: Offset(0, 1),
-            blurRadius: 4,
+            blurRadius: 3,
           ),
         ];
+
+  /// Warm Sunset Coral -> Marigold gradient for Richie AI & playful highlights.
+  List<Color> get richieGradient => const [
+        Color(0xFFFF6B4A),
+        Color(0xFFF59E0B),
+      ];
+
+  /// Lush Tropical Teal -> Mint gradient for Safe / Protected hero cards.
+  List<Color> get safeHeroGradient => isDark
+      ? const [Color(0xFF0F766E), Color(0xFF059669)]
+      : const [Color(0xFF0D9488), Color(0xFF10B981)];
+
+  /// Warm Coral -> Tangerine gradient for active Alert hero cards.
+  List<Color> get alertHeroGradient => isDark
+      ? const [Color(0xFFE11D48), Color(0xFFEA580C)]
+      : const [Color(0xFFFF5E4D), Color(0xFFF97316)];
+
+  /// Playful multi-stop banner gradient for Auth / Profile accents.
+  List<Color> get warmWelcomeGradient => isDark
+      ? const [Color(0xFF0F766E), Color(0xFF7C3AED), Color(0xFFFF6B4A)]
+      : const [Color(0xFF0D9488), Color(0xFF8B5CF6), Color(0xFFFF6B4A)];
+
+  /// Bank-themed colorful virtual card gradients for Accounts & Link screens.
+  List<Color> getBankCardGradient(String label, int index) {
+    final lower = label.toLowerCase();
+    if (lower.contains('unregistered') || lower.contains('unlinked')) {
+      return isDark
+          ? const [Color(0xFF92400E), Color(0xFFD97706)]
+          : const [Color(0xFFF59E0B), Color(0xFFFB923C)];
+    }
+    if (lower.contains('hdfc')) {
+      return const [Color(0xFFE11D48), Color(0xFFFF6B4A)];
+    }
+    if (lower.contains('sbi') || lower.contains('state bank')) {
+      return const [Color(0xFF0284C7), Color(0xFF0D9488)];
+    }
+    if (lower.contains('icici')) {
+      return const [Color(0xFFEA580C), Color(0xFFF59E0B)];
+    }
+    if (lower.contains('axis')) {
+      return const [Color(0xFF9D174D), Color(0xFFF43F5E)];
+    }
+    if (lower.contains('kotak')) {
+      return const [Color(0xFFDC2626), Color(0xFFF97316)];
+    }
+    if (lower.contains('pnb') || lower.contains('punjab')) {
+      return const [Color(0xFF7C3AED), Color(0xFFEC4899)];
+    }
+    if (lower.contains('baroda')) {
+      return const [Color(0xFFF97316), Color(0xFFFB7185)];
+    }
+    if (lower.contains('canara')) {
+      return const [Color(0xFF0D9488), Color(0xFF06B6D4)];
+    }
+    if (lower.contains('union') || lower.contains('federal')) {
+      return const [Color(0xFF6366F1), Color(0xFF8B5CF6)];
+    }
+
+    const fallbacks = [
+      [Color(0xFF0D9488), Color(0xFF10B981)],
+      [Color(0xFFFF6B4A), Color(0xFFF59E0B)],
+      [Color(0xFF8B5CF6), Color(0xFFF43F5E)],
+      [Color(0xFF06B6D4), Color(0xFF6366F1)],
+      [Color(0xFFF97316), Color(0xFFEC4899)],
+    ];
+    return fallbacks[index % fallbacks.length];
+  }
 
   /// Human-readable category name for everyday banking screens.
   static String friendlyCategoryName(String rawCategory) {
@@ -200,10 +297,10 @@ class AppColors extends ThemeExtension<AppColors> {
     }
   }
 
-  /// Tasteful GPay-inspired category color accents for instant visual scanning.
+  /// Playful category color accents for instant visual scanning.
   Color getCategoryColor(String category) {
     final cat = category.toLowerCase().trim();
-    if (cat.contains('food') || cat.contains('dining')) return amber;
+    if (cat.contains('food') || cat.contains('dining')) return tangerine;
     if (cat.contains('grocery')) return emerald;
     if (cat.contains('shop')) return violet;
     if (cat.contains('gas') ||
@@ -213,15 +310,17 @@ class AppColors extends ThemeExtension<AppColors> {
     }
     if (cat.contains('entertain')) return rose;
     if (cat.contains('health') || cat.contains('fitness')) {
-      return isDark ? const Color(0xFFF472B6) : const Color(0xFFDB2777);
+      return coral;
     }
     if (cat.contains('home') || cat.contains('utilities')) return indigo;
+    if (cat.contains('kids') || cat.contains('pets')) return amber;
+    if (cat.contains('personal')) return rose;
     return isDark ? tealLight : tealPrimary;
   }
 
   Color getCategoryBg(String category) {
     final cat = category.toLowerCase().trim();
-    if (cat.contains('food') || cat.contains('dining')) return amberBg;
+    if (cat.contains('food') || cat.contains('dining')) return tangerineBg;
     if (cat.contains('grocery')) return riskLowBg;
     if (cat.contains('shop')) return violetBg;
     if (cat.contains('gas') ||
@@ -231,9 +330,11 @@ class AppColors extends ThemeExtension<AppColors> {
     }
     if (cat.contains('entertain')) return roseBg;
     if (cat.contains('health') || cat.contains('fitness')) {
-      return isDark ? const Color(0x22EC4899) : const Color(0xFFFCE7F3);
+      return coralBg;
     }
     if (cat.contains('home') || cat.contains('utilities')) return indigoBg;
+    if (cat.contains('kids') || cat.contains('pets')) return amberBg;
+    if (cat.contains('personal')) return roseBg;
     return primaryBg;
   }
 
@@ -253,7 +354,53 @@ class AppColors extends ThemeExtension<AppColors> {
       return Icons.favorite_rounded;
     }
     if (cat.contains('home')) return Icons.home_rounded;
+    if (cat.contains('kids') || cat.contains('pets')) {
+      return Icons.pets_rounded;
+    }
+    if (cat.contains('personal')) return Icons.spa_rounded;
     return Icons.receipt_long_rounded;
+  }
+
+  Color getFactorColor(String factor) {
+    switch (factor.toLowerCase()) {
+      case 'amount':
+        return coral;
+      case 'time':
+        return amber;
+      case 'category':
+        return violet;
+      case 'velocity':
+        return tangerine;
+      case 'novelty':
+        return rose;
+      case 'rarity':
+        return indigo;
+      case 'location':
+        return cyan;
+      default:
+        return isDark ? tealLight : tealPrimary;
+    }
+  }
+
+  Color getFactorBg(String factor) {
+    switch (factor.toLowerCase()) {
+      case 'amount':
+        return coralBg;
+      case 'time':
+        return amberBg;
+      case 'category':
+        return violetBg;
+      case 'velocity':
+        return tangerineBg;
+      case 'novelty':
+        return roseBg;
+      case 'rarity':
+        return indigoBg;
+      case 'location':
+        return cyanBg;
+      default:
+        return primaryBg;
+    }
   }
 
   static AppColors of(BuildContext context) {
@@ -266,6 +413,7 @@ class AppColors extends ThemeExtension<AppColors> {
   AppColors copyWith({
     Color? background,
     Color? surface,
+    Color? surfaceElevated,
     Color? surfaceMuted,
     Color? border,
     Color? borderSubtle,
@@ -274,6 +422,10 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? textMuted,
     Color? tealPrimary,
     Color? tealLight,
+    Color? coral,
+    Color? coralBg,
+    Color? tangerine,
+    Color? tangerineBg,
     Color? emerald,
     Color? emeraldDark,
     Color? riskCritical,
@@ -299,6 +451,7 @@ class AppColors extends ThemeExtension<AppColors> {
     return AppColors(
       background: background ?? this.background,
       surface: surface ?? this.surface,
+      surfaceElevated: surfaceElevated ?? this.surfaceElevated,
       surfaceMuted: surfaceMuted ?? this.surfaceMuted,
       border: border ?? this.border,
       borderSubtle: borderSubtle ?? this.borderSubtle,
@@ -307,6 +460,10 @@ class AppColors extends ThemeExtension<AppColors> {
       textMuted: textMuted ?? this.textMuted,
       tealPrimary: tealPrimary ?? this.tealPrimary,
       tealLight: tealLight ?? this.tealLight,
+      coral: coral ?? this.coral,
+      coralBg: coralBg ?? this.coralBg,
+      tangerine: tangerine ?? this.tangerine,
+      tangerineBg: tangerineBg ?? this.tangerineBg,
       emerald: emerald ?? this.emerald,
       emeraldDark: emeraldDark ?? this.emeraldDark,
       riskCritical: riskCritical ?? this.riskCritical,
@@ -337,6 +494,7 @@ class AppColors extends ThemeExtension<AppColors> {
     return AppColors(
       background: Color.lerp(background, other.background, t)!,
       surface: Color.lerp(surface, other.surface, t)!,
+      surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
       surfaceMuted: Color.lerp(surfaceMuted, other.surfaceMuted, t)!,
       border: Color.lerp(border, other.border, t)!,
       borderSubtle: Color.lerp(borderSubtle, other.borderSubtle, t)!,
@@ -345,6 +503,10 @@ class AppColors extends ThemeExtension<AppColors> {
       textMuted: Color.lerp(textMuted, other.textMuted, t)!,
       tealPrimary: Color.lerp(tealPrimary, other.tealPrimary, t)!,
       tealLight: Color.lerp(tealLight, other.tealLight, t)!,
+      coral: Color.lerp(coral, other.coral, t)!,
+      coralBg: Color.lerp(coralBg, other.coralBg, t)!,
+      tangerine: Color.lerp(tangerine, other.tangerine, t)!,
+      tangerineBg: Color.lerp(tangerineBg, other.tangerineBg, t)!,
       emerald: Color.lerp(emerald, other.emerald, t)!,
       emeraldDark: Color.lerp(emeraldDark, other.emeraldDark, t)!,
       riskCritical: Color.lerp(riskCritical, other.riskCritical, t)!,
@@ -374,34 +536,35 @@ class AppTheme {
   // Legacy constants preserved for backwards compatibility
   static const Color navyDark = Color(0xFF0A0A0A);
   static const Color navyMedium = Color(0xFF141414);
-  static const Color navyLight = Color(0xFF262628);
+  static const Color navyLight = Color(0xFF28282A);
 
-  static const Color tealPrimary = Color(0xFF2563EB);
-  static const Color tealLight = Color(0xFF3B82F6);
-  static const Color emerald = Color(0xFF16A34A);
-  static const Color emeraldDark = Color(0xFF15803D);
+  static const Color tealPrimary = Color(0xFF0D9488);
+  static const Color tealLight = Color(0xFF14B8A6);
+  static const Color coral = Color(0xFFFF6B4A);
+  static const Color emerald = Color(0xFF10B981);
+  static const Color emeraldDark = Color(0xFF059669);
 
-  static const Color backgroundLight = Color(0xFFF7F7F8);
+  static const Color backgroundLight = Color(0xFFFAF8F5);
   static const Color surfaceCard = Color(0xFFFFFFFF);
-  static const Color surfaceMuted = Color(0xFFF1F2F4);
-  static const Color borderLight = Color(0xFFE4E5E9);
-  static const Color borderSubtle = Color(0xFFEEEEF1);
-  static const Color textPrimary = Color(0xFF111113);
-  static const Color textSecondary = Color(0xFF52525B);
-  static const Color textMuted = Color(0xFF71717A);
+  static const Color surfaceMuted = Color(0xFFF3EFEA);
+  static const Color borderLight = Color(0xFFE7E1D8);
+  static const Color borderSubtle = Color(0xFFF2EDE6);
+  static const Color textPrimary = Color(0xFF181615);
+  static const Color textSecondary = Color(0xFF57534E);
+  static const Color textMuted = Color(0xFF78716C);
 
-  static const Color riskCritical = Color(0xFFDC2626);
+  static const Color riskCritical = Color(0xFFEF4444);
   static const Color riskCriticalBg = Color(0xFFFEF2F2);
-  static const Color riskHigh = Color(0xFFEA580C);
-  static const Color riskHighBg = Color(0xFFFFF7ED);
-  static const Color riskMedium = Color(0xFFD97706);
+  static const Color riskHigh = Color(0xFFF97316);
+  static const Color riskHighBg = Color(0xFFFFF4ED);
+  static const Color riskMedium = Color(0xFFF59E0B);
   static const Color riskMediumBg = Color(0xFFFFFBEB);
-  static const Color riskLow = Color(0xFF16A34A);
-  static const Color riskLowBg = Color(0xFFF0FDF4);
+  static const Color riskLow = Color(0xFF10B981);
+  static const Color riskLowBg = Color(0xFFECFDF5);
 
-  static const Color statusOpen = Color(0xFFDC2626);
-  static const Color statusInReview = Color(0xFFD97706);
-  static const Color statusResolved = Color(0xFF16A34A);
+  static const Color statusOpen = Color(0xFFEF4444);
+  static const Color statusInReview = Color(0xFFF59E0B);
+  static const Color statusResolved = Color(0xFF10B981);
 
   static AppColors colorsOf(BuildContext context) => AppColors.of(context);
 
@@ -414,12 +577,14 @@ class AppTheme {
 
   static ThemeData _buildTheme(AppColors colors) {
     final isDark = colors.isDark;
+    final activeBrand = isDark ? colors.tealLight : colors.tealPrimary;
     final colorScheme = isDark
         ? ColorScheme.dark(
             primary: colors.tealPrimary,
             onPrimary: Colors.white,
-            secondary: colors.tealLight,
+            secondary: colors.coral,
             onSecondary: Colors.white,
+            tertiary: colors.amber,
             error: colors.riskCritical,
             onError: Colors.white,
             surface: colors.surface,
@@ -431,8 +596,9 @@ class AppTheme {
         : ColorScheme.light(
             primary: colors.tealPrimary,
             onPrimary: Colors.white,
-            secondary: colors.tealLight,
+            secondary: colors.coral,
             onSecondary: Colors.white,
+            tertiary: colors.amber,
             error: colors.riskCritical,
             onError: Colors.white,
             surface: colors.surface,
@@ -477,33 +643,41 @@ class AppTheme {
         color: colors.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           side: BorderSide(color: colors.border, width: 1),
         ),
         margin: EdgeInsets.zero,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: colors.border),
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isDark ? colors.surfaceMuted : colors.surface,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 13,
+          horizontal: 15,
+          vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colors.border, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colors.border, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colors.tealPrimary, width: 1.5),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: activeBrand, width: 1.6),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colors.riskCritical, width: 1),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colors.riskCritical, width: 1.2),
         ),
         hintStyle: TextStyle(color: colors.textMuted, fontSize: 13.5),
         labelStyle: TextStyle(color: colors.textSecondary, fontSize: 13.5),
@@ -514,13 +688,13 @@ class AppTheme {
           foregroundColor: Colors.white,
           elevation: 0,
           minimumSize: const Size(0, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(
             fontWeight: FontWeight.w600,
-            fontSize: 14,
+            fontSize: 14.5,
             letterSpacing: -0.1,
           ),
         ),
@@ -531,9 +705,9 @@ class AppTheme {
           foregroundColor: Colors.white,
           elevation: 0,
           minimumSize: const Size(0, 46),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(
             fontWeight: FontWeight.w600,
@@ -548,7 +722,7 @@ class AppTheme {
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(
             fontWeight: FontWeight.w600,
@@ -556,26 +730,30 @@ class AppTheme {
           ),
         ),
       ),
+      chipTheme: ChipThemeData(
+        backgroundColor: colors.surfaceMuted,
+        selectedColor: activeBrand.withValues(alpha: isDark ? 0.22 : 0.14),
+        side: BorderSide(color: colors.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
       dividerTheme: DividerThemeData(
-        color: colors.border,
-        thickness: 0.8,
+        color: colors.borderSubtle,
+        thickness: 0.9,
         space: 1,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        height: 66,
-        indicatorColor: colors.tealPrimary.withValues(
-          alpha: isDark ? 0.20 : 0.12,
-        ),
+        height: 68,
+        indicatorColor: activeBrand.withValues(alpha: isDark ? 0.18 : 0.14),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return TextStyle(
               fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: isDark ? colors.tealLight : colors.tealPrimary,
+              fontWeight: FontWeight.w700,
+              color: activeBrand,
               letterSpacing: -0.1,
             );
           }
@@ -588,10 +766,7 @@ class AppTheme {
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return IconThemeData(
-              color: isDark ? colors.tealLight : colors.tealPrimary,
-              size: 22,
-            );
+            return IconThemeData(color: activeBrand, size: 23);
           }
           return IconThemeData(color: colors.textMuted, size: 22);
         }),

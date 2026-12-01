@@ -11,6 +11,7 @@ import '../../providers/dashboard_provider.dart';
 import '../../providers/transaction_provider.dart';
 import '../../services/notification_listener_service.dart';
 import '../../services/upi_parser.dart';
+import '../../widgets/richie_fab.dart';
 import '../alerts/alerts_list_screen.dart';
 import '../cards/cards_list_screen.dart';
 import '../dashboard/dashboard_screen.dart';
@@ -119,28 +120,37 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       final sourceLabel = upiPayment.source == 'sms' ? 'Bank SMS' : 'UPI';
       final bool isReceived = upiPayment.isReceived;
       final colors = AppColors.of(context);
+      final accent = isFlagged
+          ? colors.riskCritical
+          : (isReceived ? colors.riskLow : colors.primarySoft);
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           duration: const Duration(seconds: 5),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: colors.border, width: 1),
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: accent.withValues(alpha: 0.4), width: 1.2),
           ),
           backgroundColor: colors.surface,
           content: Row(
             children: [
-              Icon(
-                isFlagged
-                    ? Icons.warning_amber_rounded
-                    : (isReceived
-                          ? Icons.south_west_rounded
-                          : Icons.check_circle_outline_rounded),
-                color: isFlagged
-                    ? colors.riskCritical
-                    : (isReceived ? colors.riskLow : colors.tealPrimary),
-                size: 20,
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  isFlagged
+                      ? Icons.warning_amber_rounded
+                      : (isReceived
+                            ? Icons.south_west_rounded
+                            : Icons.check_circle_outline_rounded),
+                  color: accent,
+                  size: 18,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -155,7 +165,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                                 ? 'Money received ($sourceLabel)'
                                 : 'Payment recorded ($sourceLabel)'),
                       style: TextStyle(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         fontSize: 13.5,
                         color: colors.textPrimary,
                       ),
@@ -177,7 +187,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           ),
           action: SnackBarAction(
             label: isFlagged ? 'Review' : 'View',
-            textColor: isFlagged ? colors.riskCritical : colors.primary,
+            textColor: accent,
             onPressed: () => _onTabSelected(isFlagged ? 2 : 1),
           ),
         ),
@@ -191,6 +201,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       SnackBar(
         duration: const Duration(seconds: 7),
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
         content: const Row(
           children: [
             Icon(
@@ -209,7 +222,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         ),
         action: SnackBarAction(
           label: 'Enable',
-          textColor: colors.primarySoft,
+          textColor: colors.amber,
           onPressed: () async {
             await NotificationListenerService.instance.requestPermission();
             await NotificationListenerService.instance.requestSmsPermission();
@@ -306,13 +319,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           if (isWide) {
             return Scaffold(
               backgroundColor: colors.background,
+              floatingActionButton: const RichieFloatingButton(),
               body: Row(
                 children: [
                   NavigationRail(
                     selectedIndex: _currentIndex,
                     onDestinationSelected: _onTabSelected,
                     backgroundColor: colors.surface,
-                    indicatorColor: colors.primary.withValues(alpha: 0.14),
+                    indicatorColor: (colors.isDark
+                            ? colors.tealLight
+                            : colors.tealPrimary)
+                        .withValues(alpha: 0.16),
                     extended: constraints.maxWidth >= 1024,
                     leading: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 20),
@@ -320,14 +337,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(8),
+                            padding: const EdgeInsets.all(9),
                             decoration: BoxDecoration(
-                              color: colors.primary.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(10),
+                              gradient: LinearGradient(
+                                colors: colors.safeHeroGradient,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Icon(
-                              Icons.shield_outlined,
-                              color: colors.primary,
+                            child: const Icon(
+                              Icons.shield_rounded,
+                              color: Colors.white,
                               size: 20,
                             ),
                           ),
@@ -338,7 +357,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                               style: TextStyle(
                                 color: colors.textPrimary,
                                 fontSize: 17,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
                                 letterSpacing: -0.3,
                               ),
                             ),
@@ -416,12 +435,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
           return Scaffold(
             backgroundColor: colors.background,
+            floatingActionButton: const RichieFloatingButton(),
             body: _FadeIndexedStack(index: _currentIndex, children: screens),
             bottomNavigationBar: Container(
               decoration: BoxDecoration(
                 color: colors.surface,
                 border: Border(
-                  top: BorderSide(color: colors.border, width: 0.8),
+                  top: BorderSide(color: colors.border, width: 0.9),
                 ),
               ),
               child: NavigationBar(

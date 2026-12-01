@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fraudlens/services/notification_listener_service.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/app_theme.dart';
 import '../../models/card.dart';
@@ -12,11 +12,13 @@ import '../../providers/card_provider.dart';
 import '../../providers/currency_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../services/api_client.dart';
+import '../../widgets/date_range_filter_section.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/loading_indicator.dart';
 import '../../widgets/spend_chart.dart';
-import '../chat/richie_chat_sheet.dart';
+import '../cards/link_account_screen.dart';
 import '../profile/profile_screen.dart';
+import '../transactions/create_transaction_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   final Function(int tabIndex)? onNavigateTab;
@@ -97,8 +99,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _buildAutoCaptureBanner(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final colors = AppColors.of(context);
     final missingBoth = !_notifGranted && !_smsGranted;
     final description = missingBoth
         ? 'Enable UPI notification access and Bank SMS access so FraudLens scores payments automatically.'
@@ -109,9 +110,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colorScheme.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colorScheme.primary.withValues(alpha: 0.3)),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.coral.withValues(alpha: 0.35)),
+        boxShadow: colors.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,29 +121,35 @@ class _DashboardScreenState extends State<DashboardScreen>
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
-                  color: colorScheme.primary.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
+                  gradient: LinearGradient(colors: colors.richieGradient),
+                  borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(
+                child: const Icon(
                   Icons.radar_rounded,
                   size: 18,
-                  color: colorScheme.primary,
+                  color: Colors.white,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 11),
               Expanded(
                 child: Text(
                   'Finish Auto-Capture Setup',
-                  style: theme.textTheme.titleSmall?.copyWith(
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
               IconButton(
                 onPressed: _dismissAutoCaptureBanner,
-                icon: const Icon(Icons.close_rounded, size: 18),
+                icon: Icon(
+                  Icons.close_rounded,
+                  size: 18,
+                  color: colors.textMuted,
+                ),
                 tooltip: 'Dismiss',
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
@@ -152,9 +160,10 @@ class _DashboardScreenState extends State<DashboardScreen>
           const SizedBox(height: 8),
           Text(
             description,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              height: 1.4,
+            style: TextStyle(
+              color: colors.textSecondary,
+              fontSize: 12.5,
+              height: 1.45,
             ),
           ),
           const SizedBox(height: 12),
@@ -166,6 +175,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                 FilledButton.icon(
                   onPressed: () =>
                       NotificationListenerService.instance.requestPermission(),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.coral,
+                    foregroundColor: Colors.white,
+                  ),
                   icon: const Icon(
                     Icons.notifications_active_outlined,
                     size: 16,
@@ -207,13 +220,13 @@ class _DashboardScreenState extends State<DashboardScreen>
             padding: EdgeInsets.only(
               left: 20,
               right: 20,
-              top: 20,
+              top: 14,
               bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
             ),
             decoration: BoxDecoration(
               color: colors.surface,
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(20),
+                top: Radius.circular(24),
               ),
               border: Border.all(color: colors.border),
             ),
@@ -222,6 +235,17 @@ class _DashboardScreenState extends State<DashboardScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: colors.border,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -230,7 +254,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           'Filter Overview',
                           style: TextStyle(
                             color: colors.textPrimary,
-                            fontSize: 16.5,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -274,25 +298,21 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ],
                     onChanged: (val) => setModalState(() => tempCard = val),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
 
-                  TextField(
-                    controller: dateFromController,
-                    decoration: const InputDecoration(
-                      labelText: 'From date (YYYY-MM-DD)',
-                      hintText: '2026-01-01',
-                      prefixIcon: Icon(Icons.calendar_today_outlined, size: 18),
+                  Text(
+                    'Date Range',
+                    style: TextStyle(
+                      color: colors.textSecondary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 12),
-
-                  TextField(
-                    controller: dateToController,
-                    decoration: const InputDecoration(
-                      labelText: 'To date (YYYY-MM-DD)',
-                      hintText: '2026-12-31',
-                      prefixIcon: Icon(Icons.calendar_today_outlined, size: 18),
-                    ),
+                  const SizedBox(height: 8),
+                  DateRangeFilterSection(
+                    dateFromController: dateFromController,
+                    dateToController: dateToController,
+                    onChanged: () => setModalState(() {}),
                   ),
                   const SizedBox(height: 20),
 
@@ -336,25 +356,19 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  Widget _buildStatTile({
-    required AppColors colors,
+  Widget _buildHeroStatPill({
     required String label,
     required String value,
     required IconData icon,
-    required Color accentColor,
-    required Color accentBg,
     VoidCallback? onTap,
-    Color? valueColor,
   }) {
     return Expanded(
       child: Material(
-        color: colors.isDark
-            ? colors.surfaceMuted.withValues(alpha: 0.65)
-            : colors.surfaceMuted,
-        borderRadius: BorderRadius.circular(12),
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
             child: Column(
@@ -363,25 +377,17 @@ class _DashboardScreenState extends State<DashboardScreen>
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: accentBg,
-                        borderRadius: BorderRadius.circular(7),
-                      ),
-                      child: Icon(icon, size: 13.5, color: accentColor),
-                    ),
+                    Icon(icon, size: 14, color: Colors.white),
                     const Spacer(),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
                       child: Text(
                         value,
-                        style: TextStyle(
-                          color: valueColor ?? colors.textPrimary,
+                        style: const TextStyle(
+                          color: Colors.white,
                           fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                           fontFeatures: AppTheme.tabularFigures,
                         ),
                         maxLines: 1,
@@ -389,13 +395,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
                   label,
                   style: TextStyle(
-                    color: colors.textSecondary,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
+                    color: Colors.white.withValues(alpha: 0.88),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -408,10 +414,63 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  Widget _buildCategoryProportionBar(
-    AppColors colors,
-    DashboardProvider dashProvider,
-  ) {
+  Widget _buildQuickActionTile({
+    required AppColors colors,
+    required IconData icon,
+    required String label,
+    required Color accentColor,
+    required Color accentBg,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: Material(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: accentColor.withValues(alpha: colors.isDark ? 0.28 : 0.2),
+              ),
+              boxShadow: colors.cardShadow,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: accentBg,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(icon, size: 18, color: accentColor),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryProportionBar(DashboardProvider dashProvider) {
     final cats = dashProvider.summary?.byCategory ?? [];
     if (cats.isEmpty) return const SizedBox.shrink();
 
@@ -421,24 +480,30 @@ class _DashboardScreenState extends State<DashboardScreen>
     final sumTop = top.fold<double>(0, (acc, c) => acc + c.total);
     if (sumTop <= 0) return const SizedBox.shrink();
 
+    const barTints = [
+      Color(0xFFFFFFFF),
+      Color(0xFFFDE68A),
+      Color(0xFFA7F3D0),
+      Color(0xFFFECDD3),
+      Color(0xFFBAE6FD),
+    ];
+
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(6),
         child: SizedBox(
           height: 6,
           child: Row(
             children: [
               for (int i = 0; i < top.length; i++) ...[
-                if (i > 0) const SizedBox(width: 2),
+                if (i > 0) const SizedBox(width: 2.5),
                 Expanded(
                   flex: ((top[i].total / sumTop) * 1000).round().clamp(
                     25,
                     1000,
                   ),
-                  child: Container(
-                    color: colors.getCategoryColor(top[i].category),
-                  ),
+                  child: Container(color: barTints[i % barTints.length]),
                 ),
               ],
             ],
@@ -467,11 +532,29 @@ class _DashboardScreenState extends State<DashboardScreen>
         ? user!.username.substring(0, 1).toUpperCase()
         : 'U';
 
+    final heroColors = openAlerts > 0
+        ? colors.alertHeroGradient
+        : colors.safeHeroGradient;
+
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
         title: Row(
           children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: colors.safeHeroGradient),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: const Icon(
+                Icons.shield_rounded,
+                size: 16,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 10),
             Flexible(
               child: Text(
                 user?.username.isNotEmpty == true
@@ -487,7 +570,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           IconButton(
             icon: Badge(
               isLabelVisible: dashProvider.hasActiveFilters,
-              backgroundColor: colors.primary,
+              backgroundColor: colors.coral,
               child: const Icon(Icons.tune_rounded),
             ),
             tooltip: 'Filter',
@@ -507,40 +590,45 @@ class _DashboardScreenState extends State<DashboardScreen>
                   MaterialPageRoute(builder: (_) => const ProfileScreen()),
                 );
               },
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(20),
               child: Semantics(
                 label: 'Account & Settings',
                 button: true,
-                child: CircleAvatar(
-                  radius: 16,
-                  backgroundColor: colors.primaryBg,
-                  backgroundImage:
-                      (user?.avatarUrl != null &&
-                          user!.avatarUrl!.trim().isNotEmpty)
-                      ? NetworkImage(
-                          user.avatarUrl!,
-                          headers: ApiClient.instance.authHeaders,
-                        )
-                      : null,
-                  onBackgroundImageError:
-                      (user?.avatarUrl != null &&
-                          user!.avatarUrl!.trim().isNotEmpty)
-                      ? (_, _) {}
-                      : null,
-                  child:
-                      (user?.avatarUrl == null ||
-                          user!.avatarUrl!.trim().isEmpty)
-                      ? Text(
-                          userInitial,
-                          style: TextStyle(
-                            color: colors.isDark
-                                ? colors.tealLight
-                                : colors.tealPrimary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        )
-                      : null,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(colors: colors.richieGradient),
+                  ),
+                  child: CircleAvatar(
+                    radius: 15,
+                    backgroundColor: colors.surface,
+                    backgroundImage:
+                        (user?.avatarUrl != null &&
+                            user!.avatarUrl!.trim().isNotEmpty)
+                        ? NetworkImage(
+                            user.avatarUrl!,
+                            headers: ApiClient.instance.authHeaders,
+                          )
+                        : null,
+                    onBackgroundImageError:
+                        (user?.avatarUrl != null &&
+                            user!.avatarUrl!.trim().isNotEmpty)
+                        ? (_, _) {}
+                        : null,
+                    child:
+                        (user?.avatarUrl == null ||
+                            user!.avatarUrl!.trim().isEmpty)
+                        ? Text(
+                            userInitial,
+                            style: TextStyle(
+                              color: colors.coral,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          )
+                        : null,
+                  ),
                 ),
               ),
             ),
@@ -556,13 +644,13 @@ class _DashboardScreenState extends State<DashboardScreen>
             )
           : RefreshIndicator(
               onRefresh: () => dashProvider.loadSummary(),
-              color: colors.primary,
+              color: colors.primarySoft,
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 720),
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -575,15 +663,18 @@ class _DashboardScreenState extends State<DashboardScreen>
                             ),
                             margin: const EdgeInsets.only(bottom: 12),
                             decoration: BoxDecoration(
-                              color: colors.surfaceMuted,
-                              borderRadius: BorderRadius.circular(10),
+                              color: colors.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: colors.primarySoft.withValues(alpha: 0.35),
+                              ),
                             ),
                             child: Row(
                               children: [
                                 Icon(
-                                  Icons.filter_alt_outlined,
+                                  Icons.filter_alt_rounded,
                                   size: 16,
-                                  color: colors.primary,
+                                  color: colors.primarySoft,
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -595,7 +686,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: colors.textSecondary,
-                                      fontWeight: FontWeight.w500,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -626,112 +717,89 @@ class _DashboardScreenState extends State<DashboardScreen>
                             !_hideAutoCaptureBanner &&
                             (!_notifGranted || !_smsGranted)) ...[
                           _buildAutoCaptureBanner(context),
-                          const SizedBox(height: 16),
-                        ],
-
-                        // Conditional Alert Banner (ONLY shown when open alerts exist)
-                        if (openAlerts > 0) ...[
-                          Material(
-                            color: colors.riskCriticalBg,
-                            borderRadius: BorderRadius.circular(14),
-                            child: InkWell(
-                              onTap: () => widget.onNavigateTab?.call(2),
-                              borderRadius: BorderRadius.circular(14),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: colors.riskCritical.withValues(
-                                      alpha: 0.25,
-                                    ),
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 34,
-                                      height: 34,
-                                      decoration: BoxDecoration(
-                                        color: colors.riskCritical.withValues(
-                                          alpha: 0.14,
-                                        ),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Icon(
-                                        Icons.priority_high_rounded,
-                                        size: 18,
-                                        color: colors.riskCritical,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            '$openAlerts ${openAlerts == 1 ? 'payment needs' : 'payments need'} review',
-                                            style: TextStyle(
-                                              color: colors.riskCritical,
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          const SizedBox(height: 1),
-                                          Text(
-                                            'Confirm or report unusual charges',
-                                            style: TextStyle(
-                                              color: colors.textSecondary,
-                                              fontSize: 12,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Icon(
-                                      Icons.chevron_right_rounded,
-                                      size: 20,
-                                      color: colors.riskCritical,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
                           const SizedBox(height: 14),
                         ],
 
-                        // Hero Spending Summary Card
+                        // Warm Gradient Protection & Spending Hero Card
                         Container(
-                          padding: const EdgeInsets.all(18),
+                          padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
-                            color: colors.surface,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: colors.border),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: heroColors,
+                            ),
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: [
+                              BoxShadow(
+                                color: heroColors.first.withValues(
+                                  alpha: colors.isDark ? 0.32 : 0.28,
+                                ),
+                                blurRadius: 18,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              // Status Pill + Currency Badge
                               Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Expanded(
-                                    child: Text(
-                                      'Total spending',
-                                      style: TextStyle(
-                                        color: colors.textSecondary,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w500,
+                                  Flexible(
+                                    child: InkWell(
+                                      onTap: openAlerts > 0
+                                          ? () => widget.onNavigateTab?.call(2)
+                                          : null,
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.2,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              openAlerts > 0
+                                                  ? Icons.priority_high_rounded
+                                                  : Icons.verified_user_rounded,
+                                              size: 14,
+                                              color: Colors.white,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Flexible(
+                                              child: Text(
+                                                openAlerts > 0
+                                                    ? '$openAlerts ${openAlerts == 1 ? 'payment needs' : 'payments need'} review'
+                                                    : 'Protection Active',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            if (openAlerts > 0) ...[
+                                              const SizedBox(width: 3),
+                                              const Icon(
+                                                Icons.chevron_right_rounded,
+                                                size: 15,
+                                                color: Colors.white,
+                                              ),
+                                            ],
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -739,18 +807,18 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   Container(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 9,
-                                      vertical: 3,
+                                      vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: colors.primaryBg,
-                                      borderRadius: BorderRadius.circular(10),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.2,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
                                       currencyProvider.activeCurrency,
-                                      style: TextStyle(
-                                        color: colors.isDark
-                                            ? colors.tealLight
-                                            : colors.tealPrimary,
+                                      style: const TextStyle(
+                                        color: Colors.white,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -758,7 +826,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Total spending',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
@@ -767,11 +844,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                                     summary?.totalSpend ?? 0,
                                     isSourceUsd: summary?.isSourceUsd ?? false,
                                   ),
-                                  style: TextStyle(
-                                    color: colors.textPrimary,
-                                    fontSize: 30,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.8,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.9,
                                     fontFeatures: AppTheme.tabularFigures,
                                   ),
                                   maxLines: 1,
@@ -783,53 +860,96 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 Text(
                                   'Converted from \$${NumberFormat.compact().format(summary?.totalSpend ?? 0)} USD base',
                                   style: TextStyle(
-                                    color: colors.textMuted,
+                                    color: Colors.white.withValues(alpha: 0.82),
                                     fontSize: 11.5,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ],
-                              _buildCategoryProportionBar(colors, dashProvider),
+                              _buildCategoryProportionBar(dashProvider),
                               const SizedBox(height: 14),
                               Row(
                                 children: [
-                                  _buildStatTile(
-                                    colors: colors,
+                                  _buildHeroStatPill(
                                     label: 'Transactions',
                                     value: countFormat.format(txnCount),
                                     icon: Icons.swap_horiz_rounded,
-                                    accentColor: colors.cyan,
-                                    accentBg: colors.cyanBg,
                                     onTap: () => widget.onNavigateTab?.call(1),
                                   ),
                                   const SizedBox(width: 8),
-                                  _buildStatTile(
-                                    colors: colors,
+                                  _buildHeroStatPill(
                                     label: 'In review',
                                     value: countFormat.format(inReviewAlerts),
                                     icon: Icons.schedule_rounded,
-                                    accentColor: colors.amber,
-                                    accentBg: colors.amberBg,
-                                    valueColor: inReviewAlerts > 0
-                                        ? colors.amber
-                                        : null,
                                     onTap: () => widget.onNavigateTab?.call(2),
                                   ),
                                   const SizedBox(width: 8),
-                                  _buildStatTile(
-                                    colors: colors,
+                                  _buildHeroStatPill(
                                     label: 'Resolved',
                                     value: countFormat.format(resolvedAlerts),
-                                    icon: Icons.check_rounded,
-                                    accentColor: colors.emerald,
-                                    accentBg: colors.riskLowBg,
+                                    icon: Icons.check_circle_outline_rounded,
                                     onTap: () => widget.onNavigateTab?.call(2),
                                   ),
                                 ],
                               ),
                             ],
                           ),
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        // Playful Quick Actions Row
+                        Row(
+                          children: [
+                            _buildQuickActionTile(
+                              colors: colors,
+                              icon: Icons.add_moderator_rounded,
+                              label: 'Check Payment',
+                              accentColor: colors.coral,
+                              accentBg: colors.coralBg,
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const CreateTransactionScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(width: 10),
+                            _buildQuickActionTile(
+                              colors: colors,
+                              icon: Icons.account_balance_rounded,
+                              label: 'Link Bank',
+                              accentColor: colors.primarySoft,
+                              accentBg: colors.primaryBg,
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const LinkAccountScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(width: 10),
+                            _buildQuickActionTile(
+                              colors: colors,
+                              icon: Icons.shield_outlined,
+                              label: openAlerts > 0
+                                  ? '$openAlerts Alerts'
+                                  : 'Alerts',
+                              accentColor: openAlerts > 0
+                                  ? colors.riskCritical
+                                  : colors.violet,
+                              accentBg: openAlerts > 0
+                                  ? colors.riskCriticalBg
+                                  : colors.violetBg,
+                              onTap: () => widget.onNavigateTab?.call(2),
+                            ),
+                          ],
                         ),
 
                         const SizedBox(height: 16),
@@ -839,8 +959,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
                             color: colors.surface,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(20),
                             border: Border.all(color: colors.border),
+                            boxShadow: colors.cardShadow,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -848,16 +969,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                               Row(
                                 children: [
                                   Container(
-                                    width: 28,
-                                    height: 28,
+                                    width: 32,
+                                    height: 32,
                                     decoration: BoxDecoration(
-                                      color: colors.primaryBg,
-                                      borderRadius: BorderRadius.circular(8),
+                                      color: colors.coralBg,
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Icon(
                                       Icons.show_chart_rounded,
-                                      size: 16,
-                                      color: colors.primarySoft,
+                                      size: 17,
+                                      color: colors.coral,
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -866,8 +987,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                                       'Spending over time',
                                       style: TextStyle(
                                         color: colors.textPrimary,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -876,19 +997,19 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   const SizedBox(width: 8),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
+                                      horizontal: 9,
+                                      vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
                                       color: colors.surfaceMuted,
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Text(
                                       currencyProvider.activeCurrency,
                                       style: TextStyle(
                                         color: colors.textSecondary,
                                         fontSize: 11,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
@@ -910,8 +1031,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
                             color: colors.surface,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(20),
                             border: Border.all(color: colors.border),
+                            boxShadow: colors.cardShadow,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -921,15 +1043,15 @@ class _DashboardScreenState extends State<DashboardScreen>
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   Container(
-                                    width: 28,
-                                    height: 28,
+                                    width: 32,
+                                    height: 32,
                                     decoration: BoxDecoration(
                                       color: colors.violetBg,
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Icon(
                                       Icons.donut_large_rounded,
-                                      size: 16,
+                                      size: 17,
                                       color: colors.violet,
                                     ),
                                   ),
@@ -939,8 +1061,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                                       'Top categories',
                                       style: TextStyle(
                                         color: colors.textPrimary,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -950,6 +1072,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                     onPressed: () =>
                                         widget.onNavigateTab?.call(1),
                                     style: TextButton.styleFrom(
+                                      foregroundColor: colors.primarySoft,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 8,
                                       ),
@@ -957,11 +1080,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                                       tapTargetSize:
                                           MaterialTapTargetSize.shrinkWrap,
                                     ),
-                                    child: const Text('See activity'),
+                                    child: const Text(
+                                      'See activity',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 14),
                               CategorySpendBreakdown(
                                 categories: summary?.byCategory ?? [],
                                 isSourceUsd: summary?.isSourceUsd ?? false,
@@ -975,18 +1103,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ),
               ),
             ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => RichieChatSheet.show(context),
-        backgroundColor: colors.primary,
-        foregroundColor: Colors.white,
-        elevation: 3,
-        shape: const StadiumBorder(),
-        icon: const Icon(Icons.auto_awesome_rounded, size: 19),
-        label: const Text(
-          'Ask Richie',
-          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
-        ),
-      ),
     );
   }
 }

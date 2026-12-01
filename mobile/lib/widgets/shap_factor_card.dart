@@ -53,23 +53,37 @@ class ShapFactorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final normalizedImpact = (reason.impact / 1.5).clamp(0.05, 1.0);
-    final isStrong = reason.impact >= 0.5;
-    final barColor = isStrong ? colors.riskCritical : colors.riskMedium;
+    final normalizedImpact = (reason.impact / 1.5).clamp(0.06, 1.0);
+    final factorColor = colors.getFactorColor(reason.factor);
+    final factorBg = colors.getFactorBg(reason.factor);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.isDark ? colors.surfaceElevated : colors.surfaceMuted.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: factorColor.withValues(alpha: 0.22)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
-                _getFactorIcon(reason.factor),
-                size: 15,
-                color: isStrong ? colors.riskCritical : colors.textSecondary,
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: factorBg,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  _getFactorIcon(reason.factor),
+                  size: 15,
+                  color: factorColor,
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 9),
               Expanded(
                 child: Text(
                   _formatFactorTitle(reason.factor),
@@ -83,42 +97,41 @@ class ShapFactorCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                '+${reason.impact.toStringAsFixed(2)} Risk Impact',
-                style: TextStyle(
-                  color: colors.textMuted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  fontFeatures: AppTheme.tabularFigures,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: factorBg,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '+${reason.impact.toStringAsFixed(2)} Risk Impact',
+                  style: TextStyle(
+                    color: factorColor,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: AppTheme.tabularFigures,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.only(left: 23),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  reason.text,
-                  style: TextStyle(
-                    color: colors.textSecondary,
-                    fontSize: 12.5,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
-                  child: LinearProgressIndicator(
-                    value: normalizedImpact,
-                    backgroundColor: colors.surfaceMuted,
-                    valueColor: AlwaysStoppedAnimation<Color>(barColor),
-                    minHeight: 4,
-                  ),
-                ),
-              ],
+          const SizedBox(height: 8),
+          Text(
+            reason.text,
+            style: TextStyle(
+              color: colors.textSecondary,
+              fontSize: 12.5,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: normalizedImpact,
+              backgroundColor: factorBg,
+              valueColor: AlwaysStoppedAnimation<Color>(factorColor),
+              minHeight: 5,
             ),
           ),
         ],

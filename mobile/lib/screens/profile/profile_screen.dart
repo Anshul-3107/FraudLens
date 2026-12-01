@@ -106,7 +106,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       backgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -115,7 +115,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 36,
+                width: 38,
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
@@ -126,16 +126,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Text(
                 'Profile Photo',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 16.5,
                   fontWeight: FontWeight.w700,
                   color: colors.textPrimary,
                 ),
               ),
               const SizedBox(height: 10),
               ListTile(
-                leading: Icon(
-                  Icons.photo_library_outlined,
-                  color: colors.primary,
+                leading: _buildIconBadge(
+                  icon: Icons.photo_library_outlined,
+                  iconColor: colors.primarySoft,
+                  bgColor: colors.primaryBg,
                 ),
                 title: Text(
                   'Choose from gallery',
@@ -147,7 +148,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 },
               ),
               ListTile(
-                leading: Icon(Icons.camera_alt_outlined, color: colors.primary),
+                leading: _buildIconBadge(
+                  icon: Icons.camera_alt_outlined,
+                  iconColor: colors.coral,
+                  bgColor: colors.coralBg,
+                ),
                 title: Text(
                   'Take a photo',
                   style: TextStyle(color: colors.textPrimary),
@@ -160,9 +165,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               if (hasAvatar) ...[
                 Divider(height: 1, color: colors.borderSubtle),
                 ListTile(
-                  leading: Icon(
-                    Icons.delete_outline_rounded,
-                    color: colors.riskCritical,
+                  leading: _buildIconBadge(
+                    icon: Icons.delete_outline_rounded,
+                    iconColor: colors.riskCritical,
+                    bgColor: colors.riskCriticalBg,
                   ),
                   title: Text(
                     'Remove photo',
@@ -185,12 +191,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required IconData icon,
     required Color iconColor,
     required Color bgColor,
-    double size = 34,
+    double size = 36,
   }) {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(11),
+      ),
       child: Icon(icon, size: size * 0.52, color: iconColor),
     );
   }
@@ -206,7 +215,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required VoidCallback onTap,
   }) {
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       leading: _buildIconBadge(
         icon: icon,
         iconColor: iconColor,
@@ -217,7 +226,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         style: TextStyle(
           color: colors.textPrimary,
           fontSize: 14,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
         ),
       ),
       subtitle: Text(
@@ -228,12 +237,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (granted != null)
-            Text(
-              granted ? 'On' : 'Off',
-              style: TextStyle(
-                color: granted ? colors.riskLow : colors.textMuted,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: granted ? colors.riskLowBg : colors.surfaceMuted,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                granted ? 'On' : 'Off',
+                style: TextStyle(
+                  color: granted ? colors.emerald : colors.textMuted,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           const SizedBox(width: 4),
@@ -269,16 +285,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Profile Identity Header
+                // Warm Gradient Profile Identity Header
                 Container(
                   padding: const EdgeInsets.symmetric(
                     vertical: 22,
                     horizontal: 18,
                   ),
                   decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: colors.border),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: colors.safeHeroGradient,
+                    ),
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colors.tealPrimary.withValues(alpha: 0.25),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
                   ),
                   child: Column(
                     children: [
@@ -290,78 +316,83 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           alignment: Alignment.bottomRight,
                           children: [
                             Container(
-                              width: 76,
-                              height: 76,
+                              padding: const EdgeInsets.all(3),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: colors.surfaceMuted,
-                                border: Border.all(
-                                  color: colors.border,
-                                  width: 1.5,
+                                gradient: LinearGradient(
+                                  colors: colors.richieGradient,
                                 ),
                               ),
-                              child: ClipOval(
-                                child: _isAvatarUploading
-                                    ? Center(
-                                        child: SizedBox(
-                                          width: 24,
-                                          height: 24,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.2,
-                                            color: colors.primary,
+                              child: Container(
+                                width: 76,
+                                height: 76,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: colors.surface,
+                                ),
+                                child: ClipOval(
+                                  child: _isAvatarUploading
+                                      ? Center(
+                                          child: SizedBox(
+                                            width: 24,
+                                            height: 24,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.2,
+                                              color: colors.primarySoft,
+                                            ),
                                           ),
-                                        ),
-                                      )
-                                    : hasAvatar
-                                    ? Image.network(
-                                        user.avatarUrl!,
-                                        headers: ApiClient.instance.authHeaders,
-                                        width: 76,
-                                        height: 76,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => Center(
+                                        )
+                                      : hasAvatar
+                                      ? Image.network(
+                                          user.avatarUrl!,
+                                          headers: ApiClient.instance.authHeaders,
+                                          width: 76,
+                                          height: 76,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => Center(
+                                            child: Text(
+                                              user.username.isNotEmpty
+                                                  ? user.username
+                                                        .substring(0, 1)
+                                                        .toUpperCase()
+                                                  : 'U',
+                                              style: TextStyle(
+                                                color: colors.textPrimary,
+                                                fontSize: 28,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                      : Center(
                                           child: Text(
-                                            user.username.isNotEmpty
-                                                ? user.username
+                                            (user?.username.isNotEmpty == true)
+                                                ? user!.username
                                                       .substring(0, 1)
                                                       .toUpperCase()
                                                 : 'U',
                                             style: TextStyle(
-                                              color: colors.textPrimary,
+                                              color: colors.coral,
                                               fontSize: 28,
-                                              fontWeight: FontWeight.w700,
+                                              fontWeight: FontWeight.w800,
                                             ),
                                           ),
                                         ),
-                                      )
-                                    : Center(
-                                        child: Text(
-                                          (user?.username.isNotEmpty == true)
-                                              ? user!.username
-                                                    .substring(0, 1)
-                                                    .toUpperCase()
-                                              : 'U',
-                                          style: TextStyle(
-                                            color: colors.textPrimary,
-                                            fontSize: 28,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
+                                ),
                               ),
                             ),
                             Container(
-                              width: 26,
-                              height: 26,
+                              width: 28,
+                              height: 28,
                               decoration: BoxDecoration(
-                                color: colors.surface,
+                                color: Colors.white,
                                 shape: BoxShape.circle,
-                                border: Border.all(color: colors.border),
+                                boxShadow: colors.cardShadow,
                               ),
                               child: Icon(
-                                Icons.camera_alt_outlined,
-                                size: 13,
-                                color: colors.textPrimary,
+                                Icons.camera_alt_rounded,
+                                size: 14,
+                                color: colors.tealPrimary,
                               ),
                             ),
                           ],
@@ -370,10 +401,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 12),
                       Text(
                         user?.username ?? 'Account',
-                        style: TextStyle(
-                          color: colors.textPrimary,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       if (user != null && user.email.isNotEmpty) ...[
@@ -381,17 +412,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Text(
                           user.email,
                           style: TextStyle(
-                            color: colors.textMuted,
+                            color: Colors.white.withValues(alpha: 0.88),
                             fontSize: 13,
                           ),
                         ),
                       ],
                       const SizedBox(height: 8),
-                      Text(
-                        'Tap photo to change',
-                        style: TextStyle(
-                          color: colors.textMuted,
-                          fontSize: 11.5,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Text(
+                          'Tap photo to change',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],
@@ -405,8 +447,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: colors.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: colors.border),
+                    boxShadow: colors.cardShadow,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -416,8 +459,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           _buildIconBadge(
                             icon: Icons.palette_outlined,
-                            iconColor: colors.primarySoft,
-                            bgColor: colors.primaryBg,
+                            iconColor: colors.coral,
+                            bgColor: colors.coralBg,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -429,7 +472,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   style: TextStyle(
                                     color: colors.textPrimary,
                                     fontSize: 15,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -506,13 +549,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 const SizedBox(height: 14),
 
-                // Currency & Region Settings (No squeezed SegmentedButton at 320px)
+                // Currency & Region Settings
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: colors.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: colors.border),
+                    boxShadow: colors.cardShadow,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -534,7 +578,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   style: TextStyle(
                                     color: colors.textPrimary,
                                     fontSize: 15,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -602,7 +646,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: colors.surfaceMuted,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           children: [
@@ -626,13 +670,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       height: 14,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: colors.primary,
+                                        color: colors.primarySoft,
                                       ),
                                     )
                                   : Icon(
                                       Icons.sync_rounded,
                                       size: 17,
-                                      color: colors.primary,
+                                      color: colors.primarySoft,
                                     ),
                               tooltip: 'Refresh rates',
                               constraints: const BoxConstraints(
@@ -655,15 +699,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 14),
 
                 // Device Monitoring Permissions
-                Material(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: colors.border),
-                    ),
+                Container(
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: colors.border),
+                    boxShadow: colors.cardShadow,
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                    clipBehavior: Clip.antiAlias,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -674,7 +720,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             style: TextStyle(
                               color: colors.textPrimary,
                               fontSize: 15,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -694,7 +740,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         Divider(
                           height: 1,
-                          indent: 66,
+                          indent: 68,
                           color: colors.borderSubtle,
                         ),
                         _buildPermissionTile(
@@ -716,24 +762,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
 
                 // Account Security
-                Material(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: colors.border),
-                    ),
+                Container(
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: colors.border),
+                    boxShadow: colors.cardShadow,
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                    clipBehavior: Clip.antiAlias,
                     child: Column(
                       children: [
                         ListTile(
-                          leading: const Icon(
-                            Icons.lock_reset_rounded,
-                            size: 20,
+                          leading: _buildIconBadge(
+                            icon: Icons.lock_reset_rounded,
+                            iconColor: colors.indigo,
+                            bgColor: colors.indigoBg,
                           ),
                           title: const Text(
                             'Change Password',
@@ -752,12 +801,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           onTap: () => _showChangePasswordDialog(context),
                         ),
-                        Divider(height: 1, color: colors.border),
+                        Divider(height: 1, color: colors.borderSubtle),
                         ListTile(
-                          leading: Icon(
-                            Icons.delete_forever_rounded,
-                            size: 20,
-                            color: colors.riskCritical,
+                          leading: _buildIconBadge(
+                            icon: Icons.delete_forever_rounded,
+                            iconColor: colors.riskCritical,
+                            bgColor: colors.riskCriticalBg,
                           ),
                           title: Text(
                             'Delete Account',
@@ -786,30 +835,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
 
                 // Sign Out
-                Material(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: colors.border),
-                    ),
+                Container(
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: colors.border),
+                    boxShadow: colors.cardShadow,
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                    clipBehavior: Clip.antiAlias,
                     child: ListTile(
-                      leading: Icon(
-                        Icons.logout_rounded,
-                        size: 20,
-                        color: colors.riskCritical,
+                      leading: _buildIconBadge(
+                        icon: Icons.logout_rounded,
+                        iconColor: colors.riskCritical,
+                        bgColor: colors.riskCriticalBg,
                       ),
                       title: Text(
                         'Sign Out',
                         style: TextStyle(
                           color: colors.riskCritical,
                           fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       onTap: () async {
@@ -925,7 +976,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       final confirm = confirmCtrl.text;
                       if (cur.isEmpty || next.length < 8) {
                         setDialogState(
-                          () => errorMsg = 'Enter your current password and at least 8 characters.',
+                          () => errorMsg =
+                              'Enter your current password and at least 8 characters.',
                         );
                         return;
                       }

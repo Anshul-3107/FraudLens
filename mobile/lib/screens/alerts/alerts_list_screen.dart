@@ -10,6 +10,7 @@ import '../../providers/investigation_provider.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/loading_indicator.dart';
+import '../../widgets/pagination_bar.dart';
 import '../../widgets/risk_badge.dart';
 import '../investigations/investigations_list_screen.dart';
 import 'alert_detail_screen.dart';
@@ -55,13 +56,13 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
             padding: EdgeInsets.only(
               left: 20,
               right: 20,
-              top: 20,
+              top: 14,
               bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
             ),
             decoration: BoxDecoration(
               color: colors.surface,
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(20),
+                top: Radius.circular(24),
               ),
               border: Border.all(color: colors.border),
             ),
@@ -70,6 +71,17 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: colors.border,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -78,7 +90,7 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                           'Filter Alerts',
                           style: TextStyle(
                             color: colors.textPrimary,
-                            fontSize: 16.5,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -219,27 +231,28 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
     required AppColors colors,
     required String label,
     required int index,
+    required Color accent,
   }) {
     final selected = _selectedSection == index;
     return Expanded(
       child: GestureDetector(
         onTap: () => setState(() => _selectedSection = index),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(vertical: 9),
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             color: selected ? colors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            border: selected ? Border.all(color: colors.borderSubtle) : null,
+            borderRadius: BorderRadius.circular(11),
+            border: selected
+                ? Border.all(color: accent.withValues(alpha: 0.35))
+                : null,
             boxShadow: selected ? colors.cardShadow : const [],
           ),
           alignment: Alignment.center,
           child: Text(
             label,
             style: TextStyle(
-              color: selected
-                  ? (colors.isDark ? colors.primarySoft : colors.primary)
-                  : colors.textMuted,
+              color: selected ? accent : colors.textMuted,
               fontSize: 13,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
@@ -269,7 +282,7 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
             IconButton(
               icon: Badge(
                 isLabelVisible: alertProvider.hasActiveFilters,
-                backgroundColor: colors.primary,
+                backgroundColor: colors.coral,
                 child: const Icon(Icons.tune_rounded),
               ),
               tooltip: 'Filter',
@@ -301,7 +314,7 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: colors.surfaceMuted,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(
                     children: [
@@ -309,11 +322,13 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                         colors: colors,
                         label: 'Alerts',
                         index: 0,
+                        accent: colors.coral,
                       ),
                       _buildSectionTab(
                         colors: colors,
                         label: 'History',
                         index: 1,
+                        accent: colors.primarySoft,
                       ),
                     ],
                   ),
@@ -326,72 +341,87 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
             const Expanded(child: InvestigationsFeedView())
           else ...[
             // Status Filter Strip
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _StatusFilterChip(
-                      label: 'All',
-                      isSelected: activeStatus == null || activeStatus.isEmpty,
-                      color: colors.primary,
-                      onTap: () => alertProvider.setStatus(null),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _StatusFilterChip(
+                          label: 'All',
+                          isSelected:
+                              activeStatus == null || activeStatus.isEmpty,
+                          color: colors.tealPrimary,
+                          onTap: () => alertProvider.setStatus(null),
+                        ),
+                        const SizedBox(width: 8),
+                        _StatusFilterChip(
+                          label: 'Open',
+                          isSelected: activeStatus == 'open',
+                          color: colors.riskCritical,
+                          onTap: () => alertProvider.setStatus('open'),
+                        ),
+                        const SizedBox(width: 8),
+                        _StatusFilterChip(
+                          label: 'In Review',
+                          isSelected: activeStatus == 'in_review',
+                          color: colors.amber,
+                          onTap: () => alertProvider.setStatus('in_review'),
+                        ),
+                        const SizedBox(width: 8),
+                        _StatusFilterChip(
+                          label: 'Resolved',
+                          isSelected: activeStatus == 'resolved',
+                          color: colors.emerald,
+                          onTap: () => alertProvider.setStatus('resolved'),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    _StatusFilterChip(
-                      label: 'Open',
-                      isSelected: activeStatus == 'open',
-                      color: colors.riskCritical,
-                      onTap: () => alertProvider.setStatus('open'),
-                    ),
-                    const SizedBox(width: 8),
-                    _StatusFilterChip(
-                      label: 'In Review',
-                      isSelected: activeStatus == 'in_review',
-                      color: colors.riskMedium,
-                      onTap: () => alertProvider.setStatus('in_review'),
-                    ),
-                    const SizedBox(width: 8),
-                    _StatusFilterChip(
-                      label: 'Resolved',
-                      isSelected: activeStatus == 'resolved',
-                      color: colors.riskLow,
-                      onTap: () => alertProvider.setStatus('resolved'),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
 
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${NumberFormat.decimalPattern().format(alertProvider.count)} ${alertProvider.count == 1 ? 'alert' : 'alerts'}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colors.textMuted,
-                        fontWeight: FontWeight.w500,
-                        fontFeatures: AppTheme.tabularFigures,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
                   ),
-                  if (totalPages > 1)
-                    Text(
-                      'Page ${alertProvider.page} of $totalPages',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colors.textMuted,
-                        fontFeatures: AppTheme.tabularFigures,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${NumberFormat.decimalPattern().format(alertProvider.count)} ${alertProvider.count == 1 ? 'alert' : 'alerts'}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.textMuted,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: AppTheme.tabularFigures,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                ],
+                      if (totalPages > 1)
+                        Text(
+                          'Page ${alertProvider.page} of $totalPages',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.textMuted,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: AppTheme.tabularFigures,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
 
@@ -411,6 +441,7 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                       message: alertProvider.hasActiveFilters
                           ? 'No alerts match your current filters.'
                           : 'Everything looks normal across your accounts.',
+                      accentColor: colors.emerald,
                       actionLabel: alertProvider.hasActiveFilters
                           ? 'Clear filters'
                           : null,
@@ -421,17 +452,32 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                   : RefreshIndicator(
                       onRefresh: () =>
                           alertProvider.loadAlerts(page: alertProvider.page),
-                      color: colors.primary,
+                      color: colors.primarySoft,
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 720),
                           child: ListView.separated(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                            itemCount: alertProvider.alerts.length,
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                            itemCount:
+                                alertProvider.alerts.length +
+                                (totalPages > 1 ? 1 : 0),
                             separatorBuilder: (_, _) =>
-                                const SizedBox(height: 10),
+                                const SizedBox(height: 12),
                             itemBuilder: (context, index) {
+                              if (index == alertProvider.alerts.length) {
+                                return InlinePaginationBar(
+                                  currentPage: alertProvider.page,
+                                  totalPages: totalPages,
+                                  hasPrevious: alertProvider.hasPrevious,
+                                  hasNext: alertProvider.hasNext,
+                                  isLoading: alertProvider.isLoading,
+                                  onPrevious: () =>
+                                      alertProvider.previousPage(),
+                                  onNext: () => alertProvider.nextPage(),
+                                );
+                              }
+
                               final alert = alertProvider.alerts[index];
                               final txn = alert.transaction;
                               final topReason = alert.reasons.isNotEmpty
@@ -441,235 +487,268 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                                 txn?.amount ?? 0,
                                 isSourceUsd: txn?.isSourceUsd ?? true,
                               );
+                              final statusAccent = alert.status == 'open'
+                                  ? colors.riskCritical
+                                  : (alert.status == 'in_review'
+                                        ? colors.amber
+                                        : colors.emerald);
+                              final statusBg = alert.status == 'open'
+                                  ? colors.riskCriticalBg
+                                  : (alert.status == 'in_review'
+                                        ? colors.amberBg
+                                        : colors.riskLowBg);
 
-                              return Material(
-                                color: colors.surface,
-                                borderRadius: BorderRadius.circular(14),
-                                child: InkWell(
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            AlertDetailScreen(alert: alert),
-                                      ),
-                                    );
-                                  },
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: Container(
-                                    padding: const EdgeInsets.all(15),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: alert.status == 'open'
-                                            ? colors.riskCritical.withValues(
-                                                alpha: 0.3,
-                                              )
-                                            : colors.border,
-                                      ),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        SizedBox(
-                                          width: double.infinity,
-                                          child: Wrap(
-                                            alignment:
-                                                WrapAlignment.spaceBetween,
-                                            crossAxisAlignment:
-                                                WrapCrossAlignment.center,
-                                            spacing: 8,
-                                            runSpacing: 6,
-                                            children: [
-                                              RiskScoreBadge(
-                                                score: alert.score,
-                                                threshold: alert.threshold,
-                                              ),
-                                              Wrap(
-                                                spacing: 6,
-                                                runSpacing: 4,
-                                                children: [
-                                                  AlertStatusBadge(
-                                                    status: alert.status,
-                                                  ),
-                                                  if (alert.latestVerdict !=
-                                                      null)
-                                                    VerdictBadge(
-                                                      verdict:
-                                                          alert.latestVerdict!,
-                                                    ),
-                                                ],
-                                              ),
-                                            ],
+                              return Container(
+                                decoration: BoxDecoration(
+                                  color: colors.surface,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: alert.status == 'open'
+                                        ? colors.riskCritical.withValues(
+                                            alpha: 0.34,
+                                          )
+                                        : colors.border,
+                                  ),
+                                  boxShadow: colors.cardShadow,
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              AlertDetailScreen(alert: alert),
+                                        ),
+                                      );
+                                    },
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        border: Border(
+                                          left: BorderSide(
+                                            color: statusAccent,
+                                            width: 4,
                                           ),
                                         ),
-                                        const SizedBox(height: 12),
-
-                                        // Merchant & Amount
-                                        Row(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.center,
-                                          children: [
-                                            Container(
-                                              width: 38,
-                                              height: 38,
-                                              decoration: BoxDecoration(
-                                                color: alert.status == 'open'
-                                                    ? colors.riskCriticalBg
-                                                    : (alert.status ==
-                                                              'in_review'
-                                                          ? colors.amberBg
-                                                          : colors.riskLowBg),
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: Icon(
-                                                alert.status == 'open'
-                                                    ? Icons.gpp_maybe_outlined
-                                                    : (alert.status ==
-                                                              'in_review'
-                                                          ? Icons
-                                                                .schedule_rounded
-                                                          : Icons
-                                                                .verified_user_outlined),
-                                                size: 19,
-                                                color: alert.status == 'open'
-                                                    ? colors.riskCritical
-                                                    : (alert.status ==
-                                                              'in_review'
-                                                          ? colors.amber
-                                                          : colors.riskLow),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 11),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    txn?.merchant ??
-                                                        'Unknown Merchant',
-                                                    style: TextStyle(
-                                                      color: colors.textPrimary,
-                                                      fontSize: 15,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                    ),
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                  ),
-                                                  const SizedBox(height: 3),
-                                                  Text(
-                                                    txn != null
-                                                        ? dateFormat.format(
-                                                            txn.occurredAt,
-                                                          )
-                                                        : '',
-                                                    style: TextStyle(
-                                                      color: colors.textMuted,
-                                                      fontSize: 12,
-                                                    ),
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            const SizedBox(width: 10),
-                                            ConstrainedBox(
-                                              constraints: const BoxConstraints(
-                                                maxWidth: 118,
-                                              ),
-                                              child: FittedBox(
-                                                fit: BoxFit.scaleDown,
-                                                alignment:
-                                                    Alignment.centerRight,
-                                                child: Text(
-                                                  amountText,
-                                                  style: TextStyle(
-                                                    color: colors.textPrimary,
-                                                    fontSize: 15.5,
-                                                    fontWeight: FontWeight.w700,
-                                                    fontFeatures:
-                                                        AppTheme.tabularFigures,
-                                                  ),
-                                                  maxLines: 1,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-
-                                        if (topReason != null) ...[
-                                          const SizedBox(height: 10),
-                                          Container(
+                                      ),
+                                      padding: const EdgeInsets.all(15),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          SizedBox(
                                             width: double.infinity,
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 11,
-                                              vertical: 8,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: alert.status == 'open'
-                                                  ? colors.riskCriticalBg
-                                                  : colors.surfaceMuted,
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                            child: Text(
-                                              topReason.text,
-                                              style: TextStyle(
-                                                color: alert.status == 'open'
-                                                    ? colors.textPrimary
-                                                    : colors.textSecondary,
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
-
-                                        const SizedBox(height: 10),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                txn?.cardLabel ??
-                                                    'Alert #${alert.id}',
-                                                style: TextStyle(
-                                                  color: colors.textMuted,
-                                                  fontSize: 11.5,
-                                                ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Row(
-                                              mainAxisSize: MainAxisSize.min,
+                                            child: Wrap(
+                                              alignment:
+                                                  WrapAlignment.spaceBetween,
+                                              crossAxisAlignment:
+                                                  WrapCrossAlignment.center,
+                                              spacing: 8,
+                                              runSpacing: 6,
                                               children: [
-                                                Text(
-                                                  'Review',
-                                                  style: TextStyle(
-                                                    color: colors.primary,
-                                                    fontSize: 12.5,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
+                                                RiskScoreBadge(
+                                                  score: alert.score,
+                                                  threshold: alert.threshold,
                                                 ),
-                                                Icon(
-                                                  Icons.chevron_right_rounded,
-                                                  size: 17,
-                                                  color: colors.primary,
+                                                Wrap(
+                                                  spacing: 6,
+                                                  runSpacing: 4,
+                                                  children: [
+                                                    AlertStatusBadge(
+                                                      status: alert.status,
+                                                    ),
+                                                    if (alert.latestVerdict !=
+                                                        null)
+                                                      VerdictBadge(
+                                                        verdict:
+                                                            alert.latestVerdict!,
+                                                      ),
+                                                  ],
                                                 ),
                                               ],
                                             ),
+                                          ),
+                                          const SizedBox(height: 12),
+
+                                          // Merchant & Amount
+                                          Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.center,
+                                            children: [
+                                              Container(
+                                                width: 40,
+                                                height: 40,
+                                                decoration: BoxDecoration(
+                                                  color: statusBg,
+                                                  borderRadius:
+                                                      BorderRadius.circular(13),
+                                                ),
+                                                child: Icon(
+                                                  alert.status == 'open'
+                                                      ? Icons.gpp_maybe_rounded
+                                                      : (alert.status ==
+                                                                'in_review'
+                                                            ? Icons
+                                                                  .schedule_rounded
+                                                            : Icons
+                                                                  .verified_user_rounded),
+                                                  size: 20,
+                                                  color: statusAccent,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 11),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      txn?.merchant ??
+                                                          'Unknown Merchant',
+                                                      style: TextStyle(
+                                                        color:
+                                                            colors.textPrimary,
+                                                        fontSize: 15,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                    const SizedBox(height: 3),
+                                                    Text(
+                                                      txn != null
+                                                          ? dateFormat.format(
+                                                              txn.occurredAt,
+                                                            )
+                                                          : '',
+                                                      style: TextStyle(
+                                                        color: colors.textMuted,
+                                                        fontSize: 12,
+                                                      ),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              ConstrainedBox(
+                                                constraints:
+                                                    const BoxConstraints(
+                                                      maxWidth: 118,
+                                                    ),
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  alignment:
+                                                      Alignment.centerRight,
+                                                  child: Text(
+                                                    amountText,
+                                                    style: TextStyle(
+                                                      color: colors.textPrimary,
+                                                      fontSize: 15.5,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      fontFeatures: AppTheme
+                                                          .tabularFigures,
+                                                    ),
+                                                    maxLines: 1,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+
+                                          if (topReason != null) ...[
+                                            const SizedBox(height: 11),
+                                            Container(
+                                              width: double.infinity,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 11,
+                                                    vertical: 8,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: alert.status == 'open'
+                                                    ? colors.riskCriticalBg
+                                                    : colors.surfaceMuted,
+                                                borderRadius:
+                                                    BorderRadius.circular(11),
+                                              ),
+                                              child: Text(
+                                                topReason.text,
+                                                style: TextStyle(
+                                                  color: alert.status == 'open'
+                                                      ? colors.textPrimary
+                                                      : colors.textSecondary,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
                                           ],
-                                        ),
-                                      ],
+
+                                          const SizedBox(height: 11),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  txn?.cardLabel ??
+                                                      'Alert #${alert.id}',
+                                                  style: TextStyle(
+                                                    color: colors.textMuted,
+                                                    fontSize: 11.5,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 4,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: statusBg,
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Text(
+                                                      'Review',
+                                                      style: TextStyle(
+                                                        color: statusAccent,
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 2),
+                                                    Icon(
+                                                      Icons
+                                                          .chevron_right_rounded,
+                                                      size: 16,
+                                                      color: statusAccent,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -680,70 +759,6 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                       ),
                     ),
             ),
-
-            if (totalPages > 1)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  border: Border(
-                    top: BorderSide(color: colors.border, width: 1),
-                  ),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed:
-                            alertProvider.hasPrevious &&
-                                !alertProvider.isLoading
-                            ? () => alertProvider.previousPage()
-                            : null,
-                        icon: const Icon(Icons.chevron_left_rounded, size: 18),
-                        label: const Text('Prev'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 38),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                        ),
-                      ),
-                      Flexible(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Text(
-                            'Page ${alertProvider.page} of $totalPages',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: colors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                              fontFeatures: AppTheme.tabularFigures,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed:
-                            alertProvider.hasNext && !alertProvider.isLoading
-                            ? () => alertProvider.nextPage()
-                            : null,
-                        icon: const Icon(Icons.chevron_right_rounded, size: 18),
-                        label: const Text('Next'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 38),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
           ],
         ],
       ),
@@ -779,7 +794,7 @@ class _StatusFilterChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7.5),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
