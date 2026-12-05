@@ -16,7 +16,6 @@ import '../../widgets/date_range_filter_section.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/loading_indicator.dart';
 import '../../widgets/spend_chart.dart';
-import '../cards/link_account_screen.dart';
 import '../profile/profile_screen.dart';
 import '../transactions/create_transaction_screen.dart';
 
@@ -914,22 +913,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   MaterialPageRoute(
                                     builder: (_) =>
                                         const CreateTransactionScreen(),
-                                  ),
-                                );
-                              },
-                            ),
-                            const SizedBox(width: 10),
-                            _buildQuickActionTile(
-                              colors: colors,
-                              icon: Icons.account_balance_rounded,
-                              label: 'Link Bank',
-                              accentColor: colors.primarySoft,
-                              accentBg: colors.primaryBg,
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const LinkAccountScreen(),
                                   ),
                                 );
                               },

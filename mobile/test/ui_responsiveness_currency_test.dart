@@ -377,22 +377,19 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.text('Protection Active'), findsOneWidget);
+        expect(find.text('Link Bank'), findsNothing);
         expect(find.byType(FloatingActionButton), findsOneWidget);
         expect(find.text('Ask Richie'), findsOneWidget);
         expect(find.text('₹420.00'), findsOneWidget);
 
-        // Verify Ask Richie FAB remains accessible across all 4 tabs
+        // Verify Ask Richie FAB remains accessible across all 3 tabs
+        expect(find.text('Accounts'), findsNothing);
         await tester.tap(find.text('Activity').last);
         await tester.pumpAndSettle();
         expect(find.byType(FloatingActionButton), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         await tester.tap(find.text('Alerts').last);
-        await tester.pumpAndSettle();
-        expect(find.byType(FloatingActionButton), findsOneWidget);
-        expect(tester.takeException(), isNull);
-
-        await tester.tap(find.text('Accounts').last);
         await tester.pumpAndSettle();
         expect(find.byType(FloatingActionButton), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -710,7 +707,7 @@ void main() {
     );
 
     testWidgets(
-      'Light mode AppShell renders all 4 tabs and global Richie FAB cleanly on 320px width',
+      'Light mode AppShell renders all 3 tabs and global Richie FAB cleanly on 320px width',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         await tester.binding.setSurfaceSize(const Size(320, 640));
@@ -728,8 +725,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         expect(tester.takeException(), isNull);
         expect(find.byType(FloatingActionButton), findsOneWidget);
+        expect(find.text('Accounts'), findsNothing);
 
-        for (final label in ['Activity', 'Alerts', 'Accounts', 'Home']) {
+        for (final label in ['Activity', 'Alerts', 'Home']) {
           await tester.tap(find.text(label).last);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);

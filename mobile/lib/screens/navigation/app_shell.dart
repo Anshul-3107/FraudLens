@@ -13,7 +13,6 @@ import '../../services/notification_listener_service.dart';
 import '../../services/upi_parser.dart';
 import '../../widgets/richie_fab.dart';
 import '../alerts/alerts_list_screen.dart';
-import '../cards/cards_list_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../profile/profile_screen.dart';
 import '../transactions/transactions_list_screen.dart';
@@ -240,7 +239,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   void _onTabSelected(int index) {
-    if (index < 0 || index >= 4) return;
+    if (index < 0 || index >= 3) return;
     if (_currentIndex != index) {
       setState(() {
         _currentIndex = index;
@@ -306,7 +305,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       DashboardScreen(onNavigateTab: _onTabSelected),
       const TransactionsListScreen(),
       const AlertsListScreen(),
-      CardsListScreen(onNavigateTab: _onTabSelected),
     ];
 
     return PopScope<Object?>(
@@ -412,13 +410,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                         ),
                         label: const Text('Alerts'),
                       ),
-                      const NavigationRailDestination(
-                        icon: Icon(Icons.account_balance_wallet_outlined),
-                        selectedIcon: Icon(
-                          Icons.account_balance_wallet_rounded,
-                        ),
-                        label: Text('Accounts'),
-                      ),
                     ],
                   ),
                   VerticalDivider(width: 1, thickness: 1, color: colors.border),
@@ -470,11 +461,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                       colors: colors,
                     ),
                     label: 'Alerts',
-                  ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.account_balance_wallet_outlined),
-                    selectedIcon: Icon(Icons.account_balance_wallet_rounded),
-                    label: 'Accounts',
                   ),
                 ],
               ),

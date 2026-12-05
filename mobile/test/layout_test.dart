@@ -183,7 +183,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  group('Fixed 4-Tab Navigation Tests', () {
+  group('Fixed 3-Tab Navigation Tests', () {
     testWidgets('Warmup theme font loading', (tester) async {
       await tester.pumpWidget(
         MaterialApp(theme: AppTheme.darkTheme, home: const SizedBox()),
@@ -196,7 +196,7 @@ void main() {
     });
 
     testWidgets(
-      'Renders all 4 fixed destinations without horizontal scrolling on 320px and 360px',
+      'Renders all 3 fixed destinations without horizontal scrolling on 320px and 360px',
       (tester) async {
         for (final width in [320.0, 360.0]) {
           final size = Size(width, 640);
@@ -214,7 +214,7 @@ void main() {
           expect(find.text('Home'), findsWidgets);
           expect(find.text('Activity'), findsWidgets);
           expect(find.text('Alerts'), findsWidgets);
-          expect(find.text('Accounts'), findsWidgets);
+          expect(find.text('Accounts'), findsNothing);
         }
       },
     );
@@ -236,10 +236,6 @@ void main() {
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.text('Alerts').last);
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(tester.takeException(), isNull);
-
-      await tester.tap(find.text('Accounts').last);
       await tester.pump(const Duration(milliseconds: 200));
       expect(tester.takeException(), isNull);
 
