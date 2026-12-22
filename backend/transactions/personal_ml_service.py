@@ -1,14 +1,4 @@
-"""Personal Adaptive Behavioral Modeling for FraudLens.
-
-Implements progressive graduation from universal pre-trained model to personalized
-behavioral profile based on individual user transaction history:
-
-Graduation Phases:
-- Phase 1 (Txn 1–15): 100% Pretrained Global Model (Cold-start).
-- Phase 2 (Txn 16–50): 85% Global Model + 15% Early Behavioral Statistics Drift.
-- Phase 3 (Txn 51–100): 50% Global Model + 50% Personal Isolation Forest.
-- Phase 4 (Txn 101+): 30% Global Model + 70% Mature Personal Behavioral Model.
-"""
+"""Personal anomaly scores are diagnostic. Alert decisions use the global model."""
 import logging
 from collections import Counter
 from pathlib import Path
@@ -17,6 +7,7 @@ import joblib
 import numpy as np
 import pandas as pd
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 from sklearn.ensemble import IsolationForest
 
@@ -43,21 +34,14 @@ PERSONAL_IF_FEATURES = [
 
 
 def determine_graduation_phase(txn_count: int, has_trained_model: bool) -> tuple[int, float, float]:
-    """Returns (phase_number, global_weight, personal_weight) based on transaction count."""
+    """Report evidence maturity separately from the decision weights."""
     if txn_count < 16:
-        return 1, 1.0, 0.0
-    elif txn_count <= 50:
-        return 2, 0.85, 0.15
-    elif txn_count <= 100:
-        if has_trained_model:
-            return 3, 0.50, 0.50
-        else:
-            return 2, 0.85, 0.15
-    else:  # txn_count > 100
-        if has_trained_model:
-            return 4, 0.30, 0.70
-        else:
-            return 2, 0.85, 0.15
+        phase = 1
+    elif txn_count <= 50 or not has_trained_model:
+        phase = 2
+    else:
+        phase = 3 if txn_count <= 100 else 4
+    return phase, 1.0, 0.0
 
 
 def compute_early_drift_score(profile: UserBehaviorProfile, feats: dict) -> float:
@@ -93,7 +77,7 @@ def compute_early_drift_score(profile: UserBehaviorProfile, feats: dict) -> floa
     return min(max(penalty, 0.0), 1.0)
 
 
-def score_personal_transaction(card, feats: dict, global_score: float) -> dict:
+def score_personal_transaction(card, feats: dict, global_score: float, context=None) -> dict:
     """Scores transaction considering both global pre-trained model and user behavioral profile.
 
     Returns:
@@ -108,6 +92,12 @@ def score_personal_transaction(card, feats: dict, global_score: float) -> dict:
         }
     """
     profile, _ = UserBehaviorProfile.objects.get_or_create(card=card)
+    if context is not None:
+        # Ephemeral USD profile uses strictly prior rows. Keep legacy state for rollback.
+        if card.card_ref.startswith("unreg_") or "unregistered" in card.label.lower():
+            context = {}
+        profile = UserBehaviorProfile(**context, is_model_trained=bool(profile.usd_model_path),
+                                      model_artifact_path=profile.usd_model_path)
     txn_count = profile.total_txns
     has_model = profile.is_model_trained and bool(profile.model_artifact_path)
 
@@ -115,39 +105,25 @@ def score_personal_transaction(card, feats: dict, global_score: float) -> dict:
     personal_score = 0.0
     personal_reasons = []
 
-    # Phase 1: Pure global
-    if phase == 1:
-        final_score = global_score
-    # Phase 2: Early behavioral drift heuristic
-    elif phase == 2:
+    if phase >= 3:
+        try:
+            personal_iso = joblib.load(Path(profile.model_artifact_path))
+            df_row = pd.DataFrame([{col: feats[col] for col in PERSONAL_IF_FEATURES}])
+            raw_score = -float(personal_iso.score_samples(df_row)[0])
+            if not np.isfinite(raw_score):
+                raise ValueError("Non-finite anomaly score")
+            personal_score = float(np.clip((raw_score - 0.35) / 0.45, 0.0, 1.0))
+            if personal_score >= 0.6:
+                personal_reasons.append("Unusual personal spending pattern")
+        except Exception as exc:
+            logger.warning("Personal scoring unavailable (%s)", type(exc).__name__)
+            phase = 2
+    if phase == 2:
         personal_score = compute_early_drift_score(profile, feats)
-        final_score = (global_score * global_weight) + (personal_score * personal_weight)
         if personal_score >= 0.5:
             personal_reasons.append("Deviation from early personal spending baseline")
-    # Phase 3 & 4: Personal Isolation Forest model
-    else:
-        try:
-            model_path = Path(profile.model_artifact_path)
-            if model_path.is_file():
-                personal_iso = joblib.load(model_path)
-                df_row = pd.DataFrame([{col: feats[col] for col in PERSONAL_IF_FEATURES}])
-                raw_score = -float(personal_iso.score_samples(df_row)[0])
-                # Normalize typical isolation score range [-0.2, 0.8] to [0.0, 1.0]
-                personal_score = float(np.clip((raw_score - 0.35) / 0.45, 0.0, 1.0))
-                final_score = (global_score * global_weight) + (personal_score * personal_weight)
-                if personal_score >= 0.6:
-                    personal_reasons.append(f"Anomalous pattern detected by personal behavioral model (Phase {phase})")
-            else:
-                # Model artifact missing, fallback to phase 2
-                personal_score = compute_early_drift_score(profile, feats)
-                final_score = (global_score * 0.85) + (personal_score * 0.15)
-        except Exception as e:
-            logger.error("Error executing personal isolation forest: %s", e)
-            personal_score = global_score
-            final_score = global_score
 
-    final_score = float(np.clip(final_score, 0.0, 1.0))
-
+    final_score = global_score
     return {
         "final_score": final_score,
         "global_score": global_score,
@@ -159,6 +135,7 @@ def score_personal_transaction(card, feats: dict, global_score: float) -> dict:
     }
 
 
+@transaction.atomic
 def update_behavior_profile_online(card, amount: float, occurred_at, merchant: str, category: str):
     """Incrementally updates rolling summary statistics for the card's behavior profile.
     If the card is an unregistered secondary account, it does not update the primary profile.
@@ -167,7 +144,7 @@ def update_behavior_profile_online(card, amount: float, occurred_at, merchant: s
         logger.info("Skipping behavioral profile update for unregistered card '%s'", card.label)
         return
 
-    profile, _ = UserBehaviorProfile.objects.get_or_create(card=card)
+    profile, _ = UserBehaviorProfile.objects.select_for_update().get_or_create(card=card)
     profile.total_txns += 1
     n = profile.total_txns
     amt = float(amount)
@@ -241,18 +218,26 @@ def train_personal_model_for_card(card_id: int) -> dict:
 
     # Extract personal features
     feature_rows = []
+    from .fx import historical_usd
     for t in txns:
+        amount = t.amount
+        if settings.ML_NORMALIZE_CURRENCY:
+            amount = historical_usd(t.amount, t.currency, t.source, t.scoring_fx)
+            if amount is None:
+                continue
         f = compute_features(
             card=card,
             occurred_at=t.occurred_at,
             merchant=t.merchant,
             category=t.category,
-            amount=t.amount,
+            amount=amount,
             merch_lat=t.merch_lat,
             merch_long=t.merch_long,
         )
         feature_rows.append({col: f[col] for col in PERSONAL_IF_FEATURES})
 
+    if len(feature_rows) < 20:
+        return {"success": False, "error": "Need at least 20 transactions with supported currency."}
     df = pd.DataFrame(feature_rows)
 
     # Train personal Isolation Forest
@@ -269,23 +254,32 @@ def train_personal_model_for_card(card_id: int) -> dict:
         getattr(settings, "ML_PERSONAL_DIR", Path(settings.ML_ARTIFACTS_DIR) / "personal")
     )
     artifacts_dir.mkdir(parents=True, exist_ok=True)
+    if settings.ML_NORMALIZE_CURRENCY:
+        artifacts_dir = artifacts_dir / "usd_v1"
+        artifacts_dir.mkdir(exist_ok=True)
     artifact_path = artifacts_dir / f"card_{card.id}_iso.joblib"
     joblib.dump(iso, artifact_path)
 
     # Update profile
     profile, _ = UserBehaviorProfile.objects.get_or_create(card=card)
-    profile.is_model_trained = True
-    profile.model_artifact_path = str(artifact_path)
-    profile.last_trained_at = timezone.now()
-    profile.graduation_phase = 3 if profile.total_txns <= 100 else 4
-    profile.save()
+    if settings.ML_NORMALIZE_CURRENCY:
+        profile.usd_model_path = str(artifact_path)
+        profile.save(update_fields=["usd_model_path"])
+        phase = determine_graduation_phase(len(feature_rows), True)[0]
+    else:
+        profile.is_model_trained = True
+        profile.model_artifact_path = str(artifact_path)
+        profile.last_trained_at = timezone.now()
+        profile.graduation_phase = 3 if profile.total_txns <= 100 else 4
+        phase = profile.graduation_phase
+        profile.save(update_fields=["is_model_trained", "model_artifact_path", "last_trained_at", "graduation_phase"])
 
     logger.info("Personal behavioral model trained for card %s (%d txns)", card.label, len(txns))
     return {
         "success": True,
         "card_id": card.id,
         "card_label": card.label,
-        "txns_trained": len(txns),
+        "txns_trained": len(feature_rows),
         "artifact_path": str(artifact_path),
-        "graduation_phase": profile.graduation_phase,
+        "graduation_phase": phase,
     }

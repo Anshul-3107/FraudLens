@@ -19,7 +19,7 @@ import time
 from types import SimpleNamespace
 
 from django.conf import settings
-import joblib
+from .artifact_release import load_model, load_spec
 import numpy as np
 import pandas as pd
 
@@ -69,7 +69,7 @@ class CandidateShadowScorer:
         canonical_features = list(ml_features.FEATURES)
 
         # Load candidate model & validate booster schema
-        model = joblib.load(model_path)
+        model = load_model(model_path, "candidate_standalone_xgb/xgb_model.joblib")
         booster_features = list(model.get_booster().feature_names)
         if booster_features != canonical_features:
             raise ValueError(
@@ -80,7 +80,7 @@ class CandidateShadowScorer:
             raise ValueError("Illegal feature 'iso_score' detected in standalone candidate booster!")
 
         # Load candidate threshold & validate schema
-        thresh_data = json.loads(Path(thresh_path).read_text(encoding="utf-8"))
+        thresh_data = load_spec(thresh_path, "candidate_standalone_xgb/standalone_threshold.json")
         if thresh_data.get("model_type") != "standalone_xgboost":
             raise ValueError(
                 f"Candidate threshold model_type mismatch: expected 'standalone_xgboost', "
