@@ -2,7 +2,7 @@ services:
   - type: web
     name: fraudlens-backend
     env: python
-    buildCommand: "pip install -r backend/requirements.txt && python backend/manage.py migrate --noinput && python backend/manage.py collectstatic --noinput"
+    buildCommand: "pip install -r backend/requirements.txt && python backend/manage.py migrate --noinput && python backend/manage.py createcachetable && python backend/manage.py collectstatic --noinput"
     startCommand: "gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120 --chdir backend"
     envVars:
       - key: FRAUDLENS_ENV

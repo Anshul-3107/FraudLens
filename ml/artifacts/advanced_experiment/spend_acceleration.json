@@ -1,0 +1,33 @@
+{
+  "features": [
+    "amt",
+    "log_amt",
+    "hour",
+    "dayofweek",
+    "is_night",
+    "category_code",
+    "dist_home_merchant_km",
+    "amt_zscore",
+    "amt_ratio_to_mean",
+    "secs_since_last",
+    "txn_count_1h",
+    "txn_count_24h",
+    "is_new_merchant",
+    "is_new_category",
+    "iso_score",
+    "spend_acceleration"
+  ],
+  "validation_ap": 0.9540584648389262,
+  "threshold": 0.23,
+  "alerts": 3133,
+  "alerts_per_10k": 115.3,
+  "tp": 1571,
+  "fp": 1562,
+  "fn": 36,
+  "precision": 0.5014363230130865,
+  "recall": 0.9775980087118855,
+  "total_cost": 18816.94,
+  "savings_vs_no_model": 0.9779588927881494,
+  "delta_ap": 0.04969262759426818,
+  "delta_cost": -8022.710000000003
+}

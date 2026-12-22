@@ -26,29 +26,21 @@ class PersonalMlTests(TestCase):
         )
 
     def test_determine_graduation_phase(self):
-        # Phase 1: < 16 txns
-        phase, w_global, w_pers = determine_graduation_phase(5, has_trained_model=False)
-        self.assertEqual(phase, 1)
-        self.assertEqual(w_global, 1.0)
-        self.assertEqual(w_pers, 0.0)
+        for count, trained, phase in [(5, False, 1), (25, False, 2), (60, True, 3),
+                                      (120, True, 4), (120, False, 2)]:
+            self.assertEqual(determine_graduation_phase(count, trained), (phase, 1., 0.))
 
-        # Phase 2: 16 to 50 txns
-        phase, w_global, w_pers = determine_graduation_phase(25, has_trained_model=False)
-        self.assertEqual(phase, 2)
-        self.assertEqual(w_global, 0.85)
-        self.assertEqual(w_pers, 0.15)
-
-        # Phase 3: 51 to 100 txns with trained model
-        phase, w_global, w_pers = determine_graduation_phase(60, has_trained_model=True)
-        self.assertEqual(phase, 3)
-        self.assertEqual(w_global, 0.50)
-        self.assertEqual(w_pers, 0.50)
-
-        # Phase 4: > 100 txns with trained model
-        phase, w_global, w_pers = determine_graduation_phase(120, has_trained_model=True)
-        self.assertEqual(phase, 4)
-        self.assertEqual(w_global, 0.30)
-        self.assertEqual(w_pers, 0.70)
+    def test_personal_evidence_cannot_create_or_suppress_alerts(self):
+        from unittest.mock import patch
+        from .personal_ml_service import PERSONAL_IF_FEATURES, score_personal_transaction
+        UserBehaviorProfile.objects.create(card=self.card, total_txns=120,
+            is_model_trained=True, model_artifact_path="mock")
+        with patch("transactions.personal_ml_service.joblib.load") as load:
+            for score, anomaly in [(0.01, 1.), (0.99, 0.)]:
+                load.return_value.score_samples.return_value = [-anomaly]
+                result = score_personal_transaction(self.card, dict.fromkeys(PERSONAL_IF_FEATURES, 1), score)
+                self.assertEqual(result["personal_score"], anomaly)
+                self.assertEqual(result["final_score"], score)
 
     def test_online_behavior_profile_update(self):
         t1 = datetime(2026, 1, 10, 14, 0, 0, tzinfo=timezone.utc)

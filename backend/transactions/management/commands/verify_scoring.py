@@ -38,7 +38,7 @@ class Command(BaseCommand):
         offline = pd.read_parquet(predictions_path, columns=["trans_num", "score"]) \
             .set_index("trans_num")["score"]
 
-        pool = list(Transaction.objects.filter(occurred_at__gte=TEST_START).values_list("id", flat=True))
+        pool = list(Transaction.objects.filter(occurred_at__gte=TEST_START, source=Transaction.Source.SIMULATED).values_list("id", flat=True))
         ids = random.Random(7).sample(pool, min(opts["n"], len(pool)))
         transactions = Transaction.objects.filter(id__in=ids).select_related("card")
         self.stdout.write(f"Re-scoring {len(ids)} stored transactions...")
@@ -54,7 +54,7 @@ class Command(BaseCommand):
             results.append({
                 "ref": t.trans_ref,
                 "offline": float(offline[t.trans_ref]),
-                "live": out["score"],
+                "live": out["global_score"],
             })
             if i % 100 == 0:
                 self.stdout.write(f"  {i} done")

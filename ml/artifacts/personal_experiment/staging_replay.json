@@ -1,0 +1,30 @@
+{
+  "verified": 99,
+  "live_checks": 99,
+  "min_training": 100,
+  "max_training": 100,
+  "all_labeled": 64418,
+  "missing_evidence": 7,
+  "fallback_frauds": 7,
+  "fallback_missed": 0,
+  "replay": {
+    "rows": 64411,
+    "fraud": 283,
+    "global_fp": 110,
+    "global_fn": 11,
+    "unusual": 2862,
+    "unusual_fraud": 204,
+    "extra_fraud": 1,
+    "extra_false_alerts": 2601
+  },
+  "final_period": {
+    "rows": 24640,
+    "fraud": 69,
+    "global_fp": 27,
+    "global_fn": 3,
+    "unusual": 1117,
+    "unusual_fraud": 54,
+    "extra_fraud": 0,
+    "extra_false_alerts": 1052
+  }
+}

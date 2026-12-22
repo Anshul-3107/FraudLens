@@ -298,3 +298,6 @@ ML_PERSONAL_DIR = Path(
     or (Path(PERSISTENT_DATA_DIR) / "personal_ml" if PERSISTENT_DATA_DIR else ML_ARTIFACTS_DIR / "personal")
 )
 ML_PROCESSED_DIR = BASE_DIR.parent / "ml" / "data" / "processed"
+# Candidate C is opt-in. Rate snapshots are recorded at ingestion.
+ML_NORMALIZE_CURRENCY = os.getenv("ML_NORMALIZE_CURRENCY", "0") == "1"
+ML_LEGACY_UPLOAD_USD = os.getenv("ML_LEGACY_UPLOAD_USD", "1") == "1"

@@ -151,7 +151,7 @@ class Command(BaseCommand):
                 amount=Decimal(f"{row.amt:.2f}"),
                 merch_lat=float(row.merch_lat),
                 merch_long=float(row.merch_long),
-                source=Transaction.Source.SIMULATED,
+                source=Transaction.Source.SIMULATED, currency="USD",
                 is_fraud_label=bool(row.is_fraud),
             ))
             if len(batch) >= BATCH:

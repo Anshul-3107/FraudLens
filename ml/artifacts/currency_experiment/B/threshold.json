@@ -1,0 +1,21 @@
+{
+  "variant": "B",
+  "threshold": 0.38,
+  "review_cost": 5.0,
+  "features": [
+    "hour",
+    "dayofweek",
+    "is_night",
+    "category_code",
+    "dist_home_merchant_km",
+    "amt_zscore",
+    "amt_ratio_to_mean",
+    "secs_since_last",
+    "txn_count_1h",
+    "txn_count_24h",
+    "is_new_merchant",
+    "is_new_category",
+    "iso_score"
+  ],
+  "validation_ap": 0.8325821782780776
+}

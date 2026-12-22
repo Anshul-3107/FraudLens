@@ -1,0 +1,131 @@
+{
+  "database": "temporary SQLite",
+  "before_models_peak_mib": 180.09,
+  "cold_health_ms": 1387.6,
+  "baseline_peak_mib": 330.64,
+  "baseline": {
+    "status": {
+      "201": 24
+    },
+    "persisted": 24,
+    "success_per_sec": 15.37,
+    "latency_ms_p50_p95": [
+      60.45,
+      141.27
+    ],
+    "peak_mib": 330.64
+  },
+  "shadow": {
+    "status": {
+      "201": 24
+    },
+    "persisted": 24,
+    "success_per_sec": 12.44,
+    "latency_ms_p50_p95": [
+      71.21,
+      127.24
+    ],
+    "peak_mib": 338.87
+  },
+  "parallel": {
+    "status": {
+      "201": 40
+    },
+    "persisted": 40,
+    "success_per_sec": 14.88,
+    "latency_ms_p50_p95": [
+      229.99,
+      363.53
+    ],
+    "peak_mib": 352.38
+  },
+  "profile": {
+    "expected": 88,
+    "observed": 88
+  },
+  "shadow_events": {
+    "events": {
+      "ok": 64
+    },
+    "mean_baseline_flag": 0.25,
+    "mean_candidate_flag": 0.25,
+    "mean_disagreement": 0.0,
+    "mean_global_disagreement": 0.0,
+    "mean_fx_fallback": 0.0,
+    "mean_raw_delta": 0.04207244693045453,
+    "mean_raw": 0.18304170804719888,
+    "mean_platt": 0.09977102527165196,
+    "baseline_ms": {
+      "p50": 67.97480000000178,
+      "p95": 284.98161499985576,
+      "p99": 312.5526909999415
+    },
+    "candidate_ms": {
+      "p50": 28.57904999996208,
+      "p95": 124.18986999991819,
+      "p99": 168.54802399994676
+    },
+    "queue_ms": {
+      "p50": 260.55624999992233,
+      "p95": 1027.4111149999271,
+      "p99": 1093.7090539999506
+    },
+    "feature_ms": {
+      "p50": 6.603150000046298,
+      "p95": 82.79109500009554,
+      "p99": 126.17880700002814
+    },
+    "inference_ms": {
+      "p50": 20.620200000053046,
+      "p95": 32.14583000005856,
+      "p99": 119.45521999991342
+    },
+    "candidate_only": 0,
+    "baseline_only": 0,
+    "explanation_errors": 0,
+    "factor_counts": {
+      "category": 16,
+      "amount": 16,
+      "rarity": 4,
+      "spend_acceleration": 12
+    },
+    "explanation_p95_ms": 30.953000000124575,
+    "drift_status": {
+      "recorded": 64
+    },
+    "personal_status": {
+      "missing": 64
+    },
+    "personal_available": 0,
+    "personal_unusual": 0,
+    "unusual_without_global_flag": 0,
+    "global_flag_without_unusual": 0,
+    "personal_p95_ms": 2.16148500010149,
+    "labeled_rows": 0
+  },
+  "duplicate": {
+    "status": {
+      "201": 1,
+      "400": 3
+    },
+    "stored": 1
+  },
+  "artifact_sha256": {
+    "threshold.json": "aa37f1193b2edddfa063a011eb7865c92a3c1bb76064564e5b376f7f7f9e4604",
+    "xgb_with_iso.joblib": "b470ce023dc546876ac246de3f912c716e7db763e2d83b57d25ace49a58dd2b8",
+    "isolation_forest.joblib": "396fcee6c12d762d98e435aab185f2409616b95921d91990d539337a6093e769",
+    "advanced_experiment/combined.joblib": "40dfb280f0b722ab3cfbe444b1f26c608b5e20d73a10f261b270014ceb7e9053",
+    "advanced_experiment/calibration/calibrators.json": "76267467bf386e1d7bec02eb6aa3ec3cd87116281e1f956eabdb2723ebdcd3bc"
+  },
+  "candidate_rejected": {
+    "missing": "FileNotFoundError",
+    "corrupt": "ValueError"
+  },
+  "candidate_failure_http": 201,
+  "shadow_disabled_http": 201,
+  "baseline_missing_health": 503,
+  "restored_health": 200,
+  "alerts": 24,
+  "peak_mib": 355.58,
+  "failed_checks": []
+}

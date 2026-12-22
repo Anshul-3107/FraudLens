@@ -18,9 +18,14 @@ def health(request):
         db_ok = False
 
     try:
-        from transactions.ml_service import get_bundle
+        from transactions.ml_service import advanced_decisions, get_bundle
         bundle = get_bundle()
         ml_ok = bundle is not None
+        if advanced_decisions():
+            from django.conf import settings
+            from pathlib import Path
+            from transactions.advanced_service import _bundle
+            _bundle(Path(settings.ML_ARTIFACTS_DIR))
     except Exception:
         ml_ok = False
 

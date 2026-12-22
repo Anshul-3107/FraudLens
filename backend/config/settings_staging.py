@@ -77,6 +77,8 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": Path(resolved_staging),
+        # Keep history reads from blocking payment commits on local SQLite.
+        "OPTIONS": {"init_command": "PRAGMA journal_mode=WAL", "timeout": 10},
     }
 }
 
@@ -102,3 +104,21 @@ if os.path.normcase(str(CANDIDATE_THRESHOLD_PATH)) == os.path.normcase(str(prod_
 
 # Step 6: Telemetry Log Path
 SHADOW_LOG_PATH = Path(os.environ.get("SHADOW_LOG_PATH", str(BASE_DIR / "logs" / "shadow_eval.jsonl"))).resolve()
+
+# Advanced shadow compares against the normalized ensemble only.
+ADVANCED_SHADOW_ENABLED = os.environ.get("ADVANCED_SHADOW_ENABLED", "0") == "1"
+ADVANCED_SHADOW_DIR = BASE_DIR / "logs" / "advanced_shadow"
+if ADVANCED_SHADOW_ENABLED and (
+    not ML_NORMALIZE_CURRENCY or FRAUDLENS_MODEL_MODE != "ensemble" or SHADOW_MODE_ENABLED
+):
+    raise ImproperlyConfigured(
+        "Advanced shadow requires ML_NORMALIZE_CURRENCY=1, FRAUDLENS_MODEL_MODE=ensemble "
+        "and SHADOW_MODE_ENABLED=0."
+    )
+ADVANCED_DRIFT_ENABLED = os.environ.get("ADVANCED_DRIFT_ENABLED", "1") == "1"
+ADVANCED_DECISIONS_ENABLED = os.environ.get("ADVANCED_DECISIONS_ENABLED", "0") == "1"
+if ADVANCED_DECISIONS_ENABLED and (
+    not ML_NORMALIZE_CURRENCY or FRAUDLENS_MODEL_MODE != "ensemble"
+    or SHADOW_MODE_ENABLED or ADVANCED_SHADOW_ENABLED
+):
+    raise ImproperlyConfigured("Advanced decisions require normalized ensemble mode with both shadows off.")

@@ -2,7 +2,11 @@
 .env.staging
 db_staging.sqlite3
 db_staging.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
 
 # Shadow evaluation telemetry logs
 logs/
 *.jsonl
+
+db_staging.pre_advanced.sqlite3

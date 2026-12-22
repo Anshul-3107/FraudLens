@@ -1,0 +1,23 @@
+{
+  "seconds": 120.11,
+  "clients": 8,
+  "requests": 7040,
+  "statuses": {
+    "201": 7040
+  },
+  "persisted": 7040,
+  "profile": 7040,
+  "alerts": 1759,
+  "success_per_second": 58.61,
+  "latency_ms_p50_p95_p99": [
+    130.33,
+    218.75,
+    251.77
+  ],
+  "consistent": true,
+  "workers": {
+    "<59>": 3517,
+    "<58>": 3523
+  },
+  "local_scorer": true
+}

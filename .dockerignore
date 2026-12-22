@@ -1,0 +1,17 @@
+**
+!requirements.txt
+!backend/**/*.py
+!ml/src/**/*.py
+!ml/artifacts/threshold.json
+!ml/artifacts/isolation_forest.joblib
+!ml/artifacts/xgb_with_iso.joblib
+!ml/artifacts/candidate_standalone_xgb/candidate_*.py
+!ml/artifacts/candidate_standalone_xgb/xgb_model.joblib
+!ml/artifacts/candidate_standalone_xgb/standalone_threshold.json
+!ml/artifacts/candidate_standalone_xgb/metadata.json
+!ml/artifacts/advanced_experiment/combined.joblib
+!ml/artifacts/advanced_experiment/calibration/calibrators.json
+**/.venv/**
+**/venv/**
+backend/media/**
+backend/logs/**

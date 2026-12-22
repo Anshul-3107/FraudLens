@@ -24,6 +24,24 @@ class ShapFactorCard extends StatelessWidget {
         return Icons.fingerprint_rounded;
       case 'location':
         return Icons.location_on_outlined;
+      case 'mean_amount_7d':
+        return Icons.payments_outlined;
+      case 'merchant_share':
+        return Icons.storefront_outlined;
+      case 'spend_acceleration':
+        return Icons.trending_up;
+      case 'hour_share':
+        return Icons.schedule_rounded;
+      case 'txn_count_10m':
+        return Icons.bolt_rounded;
+      case 'category_amount_ratio':
+        return Icons.category_outlined;
+      case 'amount_percentile':
+        return Icons.leaderboard_outlined;
+      case 'merchant_days_since':
+        return Icons.history;
+      case 'amount_cv':
+        return Icons.show_chart;
       default:
         return Icons.analytics_outlined;
     }
@@ -45,6 +63,24 @@ class ShapFactorCard extends StatelessWidget {
         return 'Multivariate Rarity';
       case 'location':
         return 'Geographic Distance';
+      case 'mean_amount_7d':
+        return '7-day average';
+      case 'merchant_share':
+        return 'Merchant history';
+      case 'spend_acceleration':
+        return 'Spending change';
+      case 'hour_share':
+        return 'Usual hours';
+      case 'txn_count_10m':
+        return '10-minute activity';
+      case 'category_amount_ratio':
+        return 'Category average';
+      case 'amount_percentile':
+        return 'Amount ranking';
+      case 'merchant_days_since':
+        return 'Last payment';
+      case 'amount_cv':
+        return 'Amount variation';
       default:
         return factor.toUpperCase();
     }

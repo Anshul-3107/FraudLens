@@ -59,6 +59,7 @@ class Transaction(models.Model):
     merch_long = models.FloatField(null=True, blank=True)
     source = models.CharField(max_length=20, choices=Source.choices, default=Source.SIMULATED)
     currency = models.CharField(max_length=10, default="INR")
+    scoring_fx = models.JSONField(null=True, blank=True)
     txn_type = models.CharField(max_length=10, choices=TxnType.choices, default=TxnType.SENT)
     # Ground truth. Only the simulated dataset has it; real data would not.
     is_fraud_label = models.BooleanField(null=True, blank=True)
@@ -117,11 +118,8 @@ class Investigation(models.Model):
 class UserBehaviorProfile(models.Model):
     """Stores personalized behavioral statistics and trained isolation model per card.
 
-    Enables progressive graduation:
-    - Phase 1 (Txn 1-15): 100% Pretrained Global Model.
-    - Phase 2 (Txn 16-50): 85% Global + 15% Early Behavioral Drift.
-    - Phase 3 (Txn 51-100): 50% Global + 50% Personal Isolation Forest.
-    - Phase 4 (Txn 101+): 30% Global + 70% Mature Personal Model.
+    Phases track personal evidence maturity. Only the global fraud score
+    determines alerts, regardless of the amount of history available.
     """
     card = models.OneToOneField(Card, on_delete=models.CASCADE, related_name="behavior_profile")
     total_txns = models.IntegerField(default=0)
@@ -133,6 +131,7 @@ class UserBehaviorProfile(models.Model):
     frequent_merchants = models.JSONField(default=list)  # list of frequent merchant strings
     active_hours = models.JSONField(default=list)  # list of active transaction hours [0..23]
     active_days = models.JSONField(default=list)  # [0..6]
+    usd_model_path = models.CharField(max_length=512, blank=True, default='')
     is_model_trained = models.BooleanField(default=False)
     model_artifact_path = models.CharField(max_length=255, blank=True)
     graduation_phase = models.IntegerField(default=1)  # 1, 2, 3, or 4

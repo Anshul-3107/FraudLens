@@ -1,0 +1,15 @@
+{
+  "pairs": 100,
+  "warmup": 5,
+  "identical": true,
+  "latency_ms_p50_p95": {
+    "independent": [
+      25.1624,
+      37.4876
+    ],
+    "shared": [
+      5.1436,
+      8.7569
+    ]
+  }
+}

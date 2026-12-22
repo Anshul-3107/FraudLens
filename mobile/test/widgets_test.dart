@@ -118,6 +118,32 @@ void main() {
       );
     });
 
+    testWidgets('Advanced reasons display readable labels', (tester) async {
+      const titles = {
+        'mean_amount_7d': '7-day average',
+        'merchant_share': 'Merchant history',
+        'spend_acceleration': 'Spending change',
+        'hour_share': 'Usual hours',
+        'txn_count_10m': '10-minute activity',
+        'category_amount_ratio': 'Category average',
+        'amount_percentile': 'Amount ranking',
+        'merchant_days_since': 'Last payment',
+        'amount_cv': 'Amount variation',
+      };
+      for (final entry in titles.entries) {
+        final reason = ShapReason.fromJson({
+          'factor': entry.key,
+          'impact': 0.42,
+          'text': 'Based on earlier payments.',
+        });
+        await tester.pumpWidget(
+          MaterialApp(home: Scaffold(body: ShapFactorCard(reason: reason))),
+        );
+        expect(find.text(entry.value), findsOneWidget);
+        expect(find.text('Based on earlier payments.'), findsOneWidget);
+      }
+    });
+
     testWidgets('FintechLoadingIndicator renders label', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(

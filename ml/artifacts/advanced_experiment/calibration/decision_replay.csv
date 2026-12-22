@@ -1,0 +1,5 @@
+method,changed_vs_retuned_raw,mapped_original_threshold,changed_vs_original_at_mapped
+raw,0,0.16,0
+platt,0,0.04590765201554661,0
+beta,0,0.047125451729332773,0
+isotonic,265,0.05982905982905983,48

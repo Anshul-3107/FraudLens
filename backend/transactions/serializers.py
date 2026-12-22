@@ -1,11 +1,13 @@
 from decimal import Decimal
 import math
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
+from .fx import FALLBACK
 from .models import Alert, Card, Investigation, Transaction
 
 User = get_user_model()
@@ -63,6 +65,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 class TransactionCreateSerializer(serializers.Serializer):
     """Input for POST /api/transactions/. Whether the card belongs to the user is
     checked in the view."""
+    currency = serializers.ChoiceField(choices=list(FALLBACK), required=False)
     card = serializers.IntegerField(required=False, allow_null=True)
     occurred_at = serializers.DateTimeField()
     merchant = serializers.CharField(max_length=255)
@@ -220,6 +223,8 @@ class ProcessNotificationSerializer(serializers.Serializer):
 
     def validate_currency(self, value):
         cleaned = (value or "INR").strip().upper()
+        if settings.ML_NORMALIZE_CURRENCY and cleaned not in FALLBACK:
+            raise serializers.ValidationError("Unsupported currency.")
         return cleaned[:10] or "INR"
 
 
