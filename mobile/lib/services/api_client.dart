@@ -23,7 +23,7 @@ class ApiClient {
   static const Duration defaultTimeout = Duration(seconds: 15);
 
   String? _token;
-  VoidCallback? onUnauthorized;
+  Future<void> Function()? onUnauthorized;
 
   void setToken(String? token) {
     _token = token;
@@ -48,6 +48,7 @@ class ApiClient {
   }
 
   Future<dynamic> get(String url, {Map<String, dynamic>? queryParams}) async {
+    final requestToken = _token;
     Uri uri = Uri.parse(url);
     if (queryParams != null && queryParams.isNotEmpty) {
       final sanitizedParams = <String, String>{};
@@ -65,7 +66,7 @@ class ApiClient {
       final response = await http
           .get(uri, headers: _buildHeaders())
           .timeout(defaultTimeout);
-      return _handleResponse(response);
+      return await _handleResponse(response, requestToken);
     } on TimeoutException {
       if (kDebugMode) {
         debugPrint(
@@ -104,6 +105,7 @@ class ApiClient {
   }
 
   Future<dynamic> post(String url, {dynamic body}) async {
+    final requestToken = _token;
     final uri = Uri.parse(url);
     try {
       final response = await http
@@ -113,7 +115,7 @@ class ApiClient {
             body: body != null ? jsonEncode(body) : null,
           )
           .timeout(defaultTimeout);
-      return _handleResponse(response);
+      return await _handleResponse(response, requestToken);
     } on TimeoutException {
       if (kDebugMode) {
         debugPrint(
@@ -152,6 +154,7 @@ class ApiClient {
   }
 
   Future<dynamic> delete(String url, {dynamic body}) async {
+    final requestToken = _token;
     final uri = Uri.parse(url);
     try {
       final response = await http
@@ -161,7 +164,7 @@ class ApiClient {
             body: body != null ? jsonEncode(body) : null,
           )
           .timeout(defaultTimeout);
-      return _handleResponse(response);
+      return await _handleResponse(response, requestToken);
     } catch (e) {
       if (e is ApiException) rethrow;
       throw ApiException(statusCode: 0, message: 'Network error: $e');
@@ -174,6 +177,7 @@ class ApiClient {
     required String filePath,
     Map<String, String>? fields,
   }) async {
+    final requestToken = _token;
     final uri = Uri.parse(url);
     try {
       final request = http.MultipartRequest('POST', uri);
@@ -190,16 +194,25 @@ class ApiClient {
         const Duration(seconds: 30),
       );
       final response = await http.Response.fromStream(streamedResponse);
-      return _handleResponse(response);
+      return await _handleResponse(response, requestToken);
     } catch (e) {
       if (e is ApiException) rethrow;
       throw ApiException(statusCode: 0, message: 'Upload error: $e');
     }
   }
 
-  dynamic _handleResponse(http.Response response) {
+  Future<dynamic> _handleResponse(
+    http.Response response,
+    String? requestToken,
+  ) async {
+    if (requestToken != null && requestToken != _token) {
+      throw ApiException(statusCode: 0, message: 'The active session changed.');
+    }
     if (response.statusCode == 401) {
-      onUnauthorized?.call();
+      if (requestToken != null) {
+        _token = null;
+        await onUnauthorized?.call();
+      }
       throw ApiException(
         statusCode: 401,
         message: 'Authentication session expired or invalid credentials.',

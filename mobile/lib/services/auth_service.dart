@@ -69,12 +69,12 @@ class AuthService {
   }
 
   Future<void> clearSession() async {
+    _client.setToken(null);
     await _secureStorage.delete(_kPrefAuthToken);
     await _secureStorage.delete(_kPrefUserCache);
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kPrefAuthToken);
     await prefs.remove(_kPrefUserCache);
-    _client.setToken(null);
   }
 
   Future<Map<String, dynamic>> checkHealth() async {
@@ -89,6 +89,7 @@ class AuthService {
     final body = {'username': username.trim(), 'password': password};
     final response = await _client.post(ApiConfig.loginUrl, body: body);
     final authResp = AuthResponse.fromJson(response as Map<String, dynamic>);
+    await clearSession();
     await saveToken(authResp.token);
     return authResp;
   }
@@ -107,6 +108,7 @@ class AuthService {
     }
     final response = await _client.post(ApiConfig.registerUrl, body: body);
     final authResp = AuthResponse.fromJson(response as Map<String, dynamic>);
+    await clearSession();
     await saveToken(authResp.token);
     return authResp;
   }

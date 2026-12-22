@@ -15,7 +15,7 @@ User = get_user_model()
 
 class RegisterSerializer(serializers.Serializer):
     username = serializers.CharField(max_length=150)
-    password = serializers.CharField(write_only=True)
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
     email = serializers.EmailField(required=False, allow_blank=True)
 
     def validate_username(self, value):
@@ -28,12 +28,13 @@ class RegisterSerializer(serializers.Serializer):
             raise serializers.ValidationError("That username is already taken.")
         return value
 
-    def validate_password(self, value):
+    def validate(self, attrs):
+        candidate = User(username=attrs["username"], email=attrs.get("email", ""))
         try:
-            validate_password(value)
+            validate_password(attrs["password"], user=candidate)
         except DjangoValidationError as e:
-            raise serializers.ValidationError(list(e.messages))
-        return value
+            raise serializers.ValidationError({"password": list(e.messages)})
+        return attrs
 
     def create(self, validated_data):
         return User.objects.create_user(
@@ -62,11 +63,22 @@ class TransactionSerializer(serializers.ModelSerializer):
         ]
 
 
-class TransactionCreateSerializer(serializers.Serializer):
+class LocationSerializer(serializers.Serializer):
+    coordinate_prefix = "merch"
+
+    def validate(self, attrs):
+        lat, lon = (f"{self.coordinate_prefix}_{suffix}" for suffix in ("lat", "long"))
+        if (attrs.get(lat) is None) != (attrs.get(lon) is None):
+            missing = lat if attrs.get(lat) is None else lon
+            raise serializers.ValidationError({missing: ["Provide both latitude and longitude."]})
+        return attrs
+
+
+class TransactionCreateSerializer(LocationSerializer):
     """Input for POST /api/transactions/. Whether the card belongs to the user is
     checked in the view."""
     currency = serializers.ChoiceField(choices=list(FALLBACK), required=False)
-    card = serializers.IntegerField(required=False, allow_null=True)
+    card = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=2**63 - 1)
     occurred_at = serializers.DateTimeField()
     merchant = serializers.CharField(max_length=255)
     category = serializers.ChoiceField(choices=Transaction.Category.choices)
@@ -118,7 +130,7 @@ class AlertTransactionSerializer(serializers.ModelSerializer):
 
 class AlertSerializer(serializers.ModelSerializer):
     transaction = AlertTransactionSerializer(read_only=True)
-    latest_verdict = serializers.SerializerMethodField()
+    latest_verdict = serializers.CharField(read_only=True, allow_null=True)
 
     class Meta:
         model = Alert
@@ -126,10 +138,6 @@ class AlertSerializer(serializers.ModelSerializer):
             "id", "score", "threshold", "reasons", "status",
             "created_at", "transaction", "latest_verdict",
         ]
-
-    def get_latest_verdict(self, obj):
-        investigations = list(obj.investigations.all())   # prefetched, newest first
-        return investigations[0].verdict if investigations else None
 
 
 class InvestigationCreateSerializer(serializers.Serializer):
@@ -159,7 +167,8 @@ def _validate_finite_coord(value, name):
     return value
 
 
-class LinkBankAccountSerializer(serializers.Serializer):
+class LinkBankAccountSerializer(LocationSerializer):
+    coordinate_prefix = "home"
     bank_name = serializers.CharField(required=False, allow_blank=True, default="Primary Bank", max_length=80)
     account_number = serializers.CharField(min_length=4, max_length=32)
     home_lat = serializers.FloatField(required=False, allow_null=True, min_value=-90, max_value=90)
@@ -171,8 +180,8 @@ class LinkBankAccountSerializer(serializers.Serializer):
 
     def validate_account_number(self, value):
         cleaned = (value or "").strip()
-        if len(cleaned) < 4:
-            raise serializers.ValidationError("A valid account or card number (at least 4 digits) is required.")
+        if not cleaned.isascii() or not cleaned.isdigit():
+            raise serializers.ValidationError("Use 4 to 32 digits for the account or card number.")
         return cleaned
 
     def validate_home_lat(self, value):
@@ -182,24 +191,20 @@ class LinkBankAccountSerializer(serializers.Serializer):
         return _validate_finite_coord(value, "home_long")
 
 
-class ProcessNotificationSerializer(serializers.Serializer):
-    amount = serializers.FloatField(min_value=0.01, max_value=10000000.0)
+class ProcessNotificationSerializer(LocationSerializer):
+    amount = serializers.DecimalField(max_digits=12, decimal_places=2,
+                                      min_value=Decimal("0.01"), max_value=Decimal("10000000.00"))
     merchant = serializers.CharField(required=False, allow_blank=True, default="UPI Merchant", max_length=255)
     category = serializers.CharField(required=False, allow_blank=True, default="misc_pos", max_length=32)
     last4 = serializers.CharField(required=False, allow_blank=True, default="", max_length=16)
     bank_name = serializers.CharField(required=False, allow_blank=True, default="UPI Bank", max_length=60)
     package_name = serializers.CharField(required=False, allow_blank=True, default="", max_length=120)
-    occurred_at = serializers.CharField(required=False, allow_null=True, allow_blank=True, max_length=64)
+    occurred_at = serializers.DateTimeField(required=False, allow_null=True)
     merch_lat = serializers.FloatField(required=False, allow_null=True, min_value=-90, max_value=90)
     merch_long = serializers.FloatField(required=False, allow_null=True, min_value=-180, max_value=180)
     source = serializers.CharField(required=False, allow_blank=True, default="notification", max_length=20)
     txn_type = serializers.CharField(required=False, allow_blank=True, default="sent", max_length=20)
     currency = serializers.CharField(required=False, allow_blank=True, default="INR", max_length=10)
-
-    def validate_amount(self, value):
-        if not math.isfinite(value) or value <= 0:
-            raise serializers.ValidationError("A positive numerical amount is required.")
-        return value
 
     def validate_merchant(self, value):
         cleaned = (value or "").strip()
@@ -250,8 +255,8 @@ class RichieChatSerializer(serializers.Serializer):
 
 
 class ChangePasswordSerializer(serializers.Serializer):
-    current_password = serializers.CharField(write_only=True)
-    new_password = serializers.CharField(write_only=True)
+    current_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
 
     def validate_current_password(self, value):
         user = self.context["request"].user
@@ -269,7 +274,7 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 
 class DeleteAccountSerializer(serializers.Serializer):
-    password = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    password = serializers.CharField(write_only=True, required=False, allow_blank=True, trim_whitespace=False)
 
     def validate_password(self, value):
         user = self.context["request"].user

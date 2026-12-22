@@ -597,7 +597,14 @@ class ProductionSettingsAndErrorSanitizationTests(TestCase):
         context = {"view": mock_view, "request": mock_request}
 
         with override_settings(IS_PRODUCTION=True, DEBUG=False):
-            res = custom_exception_handler(fake_exc, context)
+            with self.assertLogs("fraudlens.security", level="ERROR") as captured:
+                res = custom_exception_handler(fake_exc, context)
+            log = " ".join(captured.output)
+            self.assertIn("RuntimeError", log)
+            self.assertNotIn("Secret DB password", log)
+            self.assertNotIn("/var/secrets", log)
+            self.assertNotIn("test_user", log)
+            self.assertIsNone(captured.records[0].exc_info)
             self.assertIsNotNone(res)
             self.assertEqual(res.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
             self.assertEqual(res.data.get("error_code"), "INTERNAL_SERVER_ERROR")

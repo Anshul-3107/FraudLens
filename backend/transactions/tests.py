@@ -280,7 +280,7 @@ class FraudLensBackendTests(TestCase):
     # Transaction creation and ML integration
     # ---------------------------------------------------------
 
-    @patch("transactions.views.ingest_transaction")
+    @patch("transactions.payments.ingest_transaction")
     def test_create_transaction_returns_scoring_result(
         self,
         mock_ingest,
@@ -1292,7 +1292,7 @@ class MLArtifactsAndSecurityRegressionTests(TestCase):
 
     def test_unrelated_integrity_error_with_supplied_ref_is_re_raised(self):
         # Supplied reference does NOT exist in DB; an unrelated DB IntegrityError must be re-raised
-        with patch("transactions.views.ingest_transaction", side_effect=IntegrityError("FOREIGN KEY constraint failed")):
+        with patch("transactions.payments.ingest_transaction", side_effect=IntegrityError("FOREIGN KEY constraint failed")):
             with self.assertRaises(IntegrityError):
                 self.client.post(
                     reverse("transaction-list"),
@@ -1309,7 +1309,7 @@ class MLArtifactsAndSecurityRegressionTests(TestCase):
 
     def test_unrelated_integrity_error_with_blank_ref_is_re_raised(self):
         # Auto-generated/blank reference; an unrelated IntegrityError must be re-raised
-        with patch("transactions.views.ingest_transaction", side_effect=IntegrityError("NOT NULL constraint failed")):
+        with patch("transactions.payments.ingest_transaction", side_effect=IntegrityError("NOT NULL constraint failed")):
             with self.assertRaises(IntegrityError):
                 self.client.post(
                     reverse("transaction-list"),

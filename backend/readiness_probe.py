@@ -36,7 +36,7 @@ def run(tmp, count_parallel, workers, pg=None):
                       DJANGO_SECRET_KEY=secrets.token_urlsafe(64), FRAUDLENS_STAGING_DB_PATH=str(tmp/"probe.sqlite3"),
                       ML_NORMALIZE_CURRENCY="1", ML_PERSONAL_DIR=str(tmp/"personal"),
                       SHADOW_MODE_ENABLED="0", ADVANCED_SHADOW_ENABLED="1", ADVANCED_DECISIONS_ENABLED="0",
-                      FRAUDLENS_MODEL_MODE="ensemble", USE_DB_CACHE="0", DJANGO_THROTTLE_USER="10000/minute")
+                      FRAUDLENS_MODEL_MODE="ensemble", USE_DB_CACHE="0", DJANGO_THROTTLE_USER="10000/minute", DJANGO_THROTTLE_PAYMENT="10000/minute")
     import django
     from django.conf import settings
     if pg:
@@ -204,7 +204,7 @@ def run(tmp, count_parallel, workers, pg=None):
         gc.collect()
 
 
-def isolated_postgres(tmp, args):
+def isolated_postgres(tmp, args, exercise=None):
     """Use a private loopback cluster with a random, single-run password."""
     import socket
     import subprocess
@@ -227,7 +227,7 @@ def isolated_postgres(tmp, args):
     subprocess.run([*ctl, "start", "-l", tmp / "postgres.log",
                     "-o", f"-h 127.0.0.1 -p {port}"], check=True)
     try:
-        return run_postgres(tmp, args, port, password)
+        return (exercise or run_postgres)(tmp, args, port, password)
     finally:
         subprocess.run([*ctl, "stop", "-m", "fast"], check=True)
 

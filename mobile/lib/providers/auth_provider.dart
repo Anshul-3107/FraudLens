@@ -30,12 +30,21 @@ class AuthProvider extends ChangeNotifier {
       _status == AuthStatus.authenticated && _token != null;
   bool get isLoading => _isLoading;
 
-  void _handleUnauthorized() {
+  Future<void> _handleUnauthorized() async {
     _status = AuthStatus.unauthenticated;
     _token = null;
     _user = null;
     _isLoading = false;
     notifyListeners();
+    await _authService.clearSession();
+  }
+
+  @override
+  void dispose() {
+    if (ApiClient.instance.onUnauthorized == _handleUnauthorized) {
+      ApiClient.instance.onUnauthorized = null;
+    }
+    super.dispose();
   }
 
   Future<void> initialize() async {
@@ -59,7 +68,7 @@ class AuthProvider extends ChangeNotifier {
           _status = AuthStatus.authenticated;
         } catch (e) {
           if (e is ApiException && e.statusCode == 401) {
-            await _authService.clearSession();
+            if (_token == savedToken) await _authService.clearSession();
             _token = null;
             _user = null;
             _status = AuthStatus.unauthenticated;

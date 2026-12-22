@@ -1,8 +1,7 @@
-import json
+import time
 import logging
 import os
 import requests
-from django.conf import settings
 from .models import Alert, Card, Transaction
 
 logger = logging.getLogger("fraudlens.chat")
@@ -114,8 +113,11 @@ RULES:
     contents.append({"role": "user", "parts": [{"text": user_message.strip()[:1000]}]})
 
     # Attempt calling Gemini models with fallback
-    last_error = None
+    deadline = time.monotonic() + 10
     for model in GEMINI_MODELS:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0.5:
+            break
         endpoint = f"https://generativelanguage.googleapis.com/v1/models/{model}:generateContent"
         try:
             resp = requests.post(
@@ -131,24 +133,27 @@ RULES:
                         "maxOutputTokens": 600,
                     },
                 },
-                timeout=12,
+                timeout=(min(2, remaining / 3), min(4, remaining * 2 / 3)),
+                allow_redirects=False,
             )
             if resp.status_code == 200:
                 data = resp.json()
                 candidates = data.get("candidates", [])
                 if candidates and "content" in candidates[0]:
                     parts = candidates[0]["content"].get("parts", [])
-                    if parts and "text" in parts[0]:
-                        return parts[0]["text"].strip()
+                    if parts:
+                        text = parts[0].get("text")
+                        if isinstance(text, str) and text.strip():
+                            return text.strip()
+                logger.warning("Empty chat response model=%s", model)
             else:
-                err_msg = resp.text[:200]
-                logger.warning("Gemini model %s returned status %d: %s", model, resp.status_code, err_msg)
-                last_error = f"Model {model} returned {resp.status_code}"
-        except Exception as exc:
-            logger.warning("Gemini model %s request exception: %s", model, exc)
-            last_error = str(exc)
+                logger.warning("Chat provider model=%s status=%d", model, resp.status_code)
+                if resp.status_code < 500 and resp.status_code != 404:
+                    break
+        except (requests.RequestException, ValueError, TypeError, AttributeError, KeyError, IndexError) as exc:
+            logger.warning("Chat provider model=%s type=%s", model, type(exc).__name__)
 
-    logger.error("All Gemini models failed. Last error: %s", last_error)
+    logger.error("Chat provider unavailable")
     return (
         "I'm having a little trouble connecting to my knowledge base right now. "
         "Please check your internet connection or try again in a moment!"

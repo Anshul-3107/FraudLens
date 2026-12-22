@@ -2,6 +2,12 @@ from django.conf import settings
 from django.db import models
 
 
+class RateLimitBucket(models.Model):
+    key = models.CharField(max_length=64, primary_key=True)
+    history = models.JSONField(default=dict)
+    expires_at = models.FloatField(db_index=True)
+
+
 class Card(models.Model):
     """A payment card. For the simulated dataset, card_ref is the dataset's card id
     (fake). The owner link is how user accounts see only their own data."""
@@ -73,6 +79,14 @@ class Transaction(models.Model):
         return f"{self.merchant} ${self.amount} ({self.trans_ref[:8]})"
 
 
+class NotificationReceipt(models.Model):
+    """Original scoring response and optional user-scoped retry identifier."""
+    transaction = models.OneToOneField(Transaction, on_delete=models.CASCADE, related_name="receipt")
+    key_digest = models.CharField(max_length=64, unique=True, null=True)
+    payload_digest = models.CharField(max_length=64, blank=True)
+    scoring = models.JSONField()
+
+
 class Alert(models.Model):
     class Status(models.TextChoices):
         OPEN = "open", "Open"
@@ -99,7 +113,7 @@ class Investigation(models.Model):
         FALSE_POSITIVE = "false_positive", "False positive"
         NEEDS_INFO = "needs_info", "Needs more information"
 
-    alert = models.ForeignKey(Alert, on_delete=models.CASCADE, related_name="investigations")
+    alert = models.ForeignKey(Alert, on_delete=models.CASCADE, related_name="investigations", db_index=False)
     analyst = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL,
         related_name="investigations",
@@ -109,7 +123,10 @@ class Investigation(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["alert", "-created_at", "-id"], name="investigation_latest_idx"),
+        ]
 
     def __str__(self):
         return f"{self.get_verdict_display()} on alert {self.alert_id}"

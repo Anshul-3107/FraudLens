@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 322" width="1120" height="322" role="img" aria-labelledby="title desc">
+  <title id="title">FraudLens</title>
+  <desc id="desc">A magnifying glass isolates one unusual payment in a series of transactions.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".45">
+      <stop stop-color="#091329"/><stop offset="1" stop-color="#163856"/>
+    </linearGradient>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#95cdf0" opacity=".22"/>
+    </pattern>
+    <linearGradient id="glass" x2=".75" y2="1">
+      <stop stop-color="#a1ffe6"/><stop offset="1" stop-color="#37c7c8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1120" height="322" rx="26" fill="url(#bg)"/>
+  <rect x="565" y="12" width="540" height="298" rx="22" fill="url(#dots)"/>
+  <g font-family="Segoe UI,Arial,sans-serif">
+    <text x="59" y="73" fill="#70efd5" font-size="15" letter-spacing="3.6" font-weight="700">PAYMENT RISK  /  ANDROID + ML</text>
+    <text x="53" y="169" fill="#f7fbff" font-size="92" font-weight="700" letter-spacing="-5">Fraud<tspan fill="#70efd5">Lens</tspan></text>
+    <text x="59" y="223" font-size="26" fill="#d1e5f5">Spot unusual payments.</text>
+    <text x="59" y="258" font-size="26" fill="#d1e5f5">See what raised the alert.</text>
+  </g>
+  <g fill="none" stroke-linecap="round">
+    <circle cx="858" cy="141" r="130" stroke="#6cebd4" opacity=".15"/>
+    <circle cx="858" cy="141" r="95" fill="#102541" stroke="#62dcc9" stroke-width="2"/>
+    <path d="M581 188H1086" stroke="#8cb2cc" opacity=".45" stroke-dasharray="5 8"/>
+    <path d="M605 182V165 M641 182V143 M677 182V161 M713 182V129 M749 182V151 M785 182V138 M821 182V158 M895 182V146 M931 182V124 M967 182V167 M1003 182V136 M1039 182V157 M1075 182V149" stroke="#55c9c5" stroke-width="12"/>
+    <path d="M858 179V93" stroke="#ffac71" stroke-width="18"/>
+    <circle cx="858" cy="93" r="19" stroke="#ffac71" stroke-width="2"/>
+    <path d="M928 211L995 278" stroke="url(#glass)" stroke-width="24"/>
+    <circle cx="858" cy="141" r="98" stroke="url(#glass)" stroke-width="9"/>
+    <path d="M783 113Q794 82 825 69" stroke="#e0fff8" stroke-width="4" opacity=".6"/>
+  </g>
+</svg>

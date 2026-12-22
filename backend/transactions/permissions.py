@@ -1,15 +1,25 @@
 """DRF object-level authorization permissions for FraudLens entities."""
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import BasePermission, SAFE_METHODS
 
 from .models import Alert, Card, Investigation, Transaction
+
+
+def visible_cards(user, request=None):
+    """Users only ever see cards that they explicitly own.
+    Staff members can view all cards across the system for security auditing and management.
+    """
+    if not user or not user.is_authenticated:
+        return Card.objects.none()
+    if user.is_staff:
+        return Card.objects.all()
+    return Card.objects.filter(owner=user)
 
 
 class IsOwnerOrStaff(BasePermission):
     """Defense-in-depth object-level permission for FraudLens entities.
 
-    Validates that the authenticated user owns the object through its
-    explicit domain relationship, or has staff privileges.
-    Fails closed for unsupported types or records without an owner.
+    Owners can access their records. Staff can read supported records and
+    need both investigation permissions to review another user's alert.
     """
 
     def has_permission(self, request, view):
@@ -20,38 +30,28 @@ class IsOwnerOrStaff(BasePermission):
         if not user or not user.is_authenticated:
             return False
 
-        # Fail closed for any unrecognized or unsupported model/object type
-        if not isinstance(obj, (Card, Transaction, Alert, Investigation)):
-            return False
-
-        # Staff users have full operational visibility across all supported records
-        if user.is_staff:
-            return True
-
-        # Resolve the card owner through explicit model relationships
         if isinstance(obj, Card):
-            owner = getattr(obj, "owner", None)
+            card = obj
         elif isinstance(obj, Transaction):
-            card = getattr(obj, "card", None)
-            owner = getattr(card, "owner", None) if card else None
+            card = obj.card
         elif isinstance(obj, Alert):
-            txn = getattr(obj, "transaction", None)
-            card = getattr(txn, "card", None) if txn else None
-            owner = getattr(card, "owner", None) if card else None
+            card = obj.transaction.card
         elif isinstance(obj, Investigation):
-            alert = getattr(obj, "alert", None)
-            txn = getattr(alert, "transaction", None) if alert else None
-            card = getattr(txn, "card", None) if txn else None
-            owner = getattr(card, "owner", None) if card else None
+            card = obj.alert.transaction.card
         else:
             # Fail closed for any unrecognized or unsupported model/object type
             return False
 
-        # If the card is orphaned or has no owner, non-staff users cannot access it
-        if owner is None:
-            return False
-
-        return owner == user
+        if card.owner_id is not None and card.owner_id == user.pk:
+            return True
+        if user.is_staff and getattr(request, "method", "GET") in SAFE_METHODS:
+            return True
+        return (
+            user.is_staff
+            and isinstance(obj, Alert)
+            and getattr(view, "action", None) == "investigate"
+            and user.has_perms(("transactions.add_investigation", "transactions.change_alert"))
+        )
 
 
 # Aliases for compatibility

@@ -13,6 +13,7 @@ def main():
     parser.add_argument("--load-report", type=Path)
     parser.add_argument("--seconds", type=int, default=120)
     parser.add_argument("--local-scorer", action="store_true")
+    parser.add_argument("--local-backend", action="store_true")
     args = parser.parse_args()
     if not 10 <= args.seconds <= 1800:
         parser.error("Duration must be 10-1800 seconds")
@@ -48,9 +49,13 @@ def main():
         wait(db, "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "fraudlens")
         extra = []
         if args.load_report:
-            extra += ["-e", "DJANGO_THROTTLE_USER=20000/minute",
+            extra += ["-e", "DJANGO_THROTTLE_USER=20000/minute", "-e", "DJANGO_THROTTLE_PAYMENT=20000/minute",
                       "-e", "GUNICORN_CMD_ARGS=--access-logfile=- --access-logformat=probe:%(p)s:%(s)s:%(m)s"]
-        if args.local_scorer:
+        if args.local_backend:
+            for name in ("config", "transactions", "manage.py"):
+                source = Path(__file__).resolve().parent / "backend" / name
+                extra += ["--mount", f"type=bind,src={source},dst=/app/backend/{name},readonly"]
+        elif args.local_scorer:
             source = Path(__file__).resolve().parent / "backend/transactions/ml_service.py"
             extra += ["--mount", f"type=bind,src={source},dst=/app/backend/transactions/ml_service.py,readonly"]
         created.append(docker(*run, *extra, "--name", app, "-e", "FRAUDLENS_ENV=production",
@@ -71,6 +76,14 @@ print(urllib.request.urlopen(req, timeout=10).read().decode())
                 raise RuntimeError(status)
             print(status)
         manage = ["exec", app, "python", "backend/manage.py"]
+        if args.local_backend:
+            docker(*manage, "shell", "-c", """
+from django.test import Client
+client = Client(HTTP_HOST='127.0.0.1')
+assert client.get('/api/v1/health/', secure=True).status_code == 200
+assert client.get('/api/v1/cards/', secure=True).status_code == 401
+assert client.get('/api/v1/cards/').status_code == 301
+""")
         docker(*manage, "check", "--deploy", "--fail-level", "WARNING")
         docker(*manage, "migrate", "--check")
         docker(*manage, "shell", "-c", """
@@ -117,7 +130,8 @@ with transaction.atomic():
                 print([line for line in logs.splitlines() if "Error:" in line][:10])
             counts = collections.Counter(line.split(":")[1] for line in logs.splitlines()
                                          if line.startswith("probe:") and line.endswith(":201:POST"))
-            report.update(workers=dict(counts), local_scorer=args.local_scorer)
+            report.update(workers=dict(counts), local_scorer=args.local_scorer or args.local_backend,
+                          local_backend=args.local_backend)
             result = json.dumps(report, indent=2)
             args.load_report.write_text(result + "\n")
             print(result)

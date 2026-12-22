@@ -21,10 +21,10 @@ urlpatterns = [
     path("auth/logout/", LogoutView.as_view()),
     path("auth/me/", MeView.as_view()),
     path("auth/change-password/", ChangePasswordView.as_view()),
-    path("auth/avatar/", AvatarUploadView.as_view()),
+    path("auth/avatar/", AvatarUploadView.as_view(), name="avatar"),
     path("accounts/link-bank/", LinkBankAccountView.as_view()),
     path("summary/", SummaryView.as_view()),
-    path("exchange-rates/", ExchangeRatesView.as_view()),
+    path("exchange-rates/", ExchangeRatesView.as_view(), name="exchange-rates"),
     path("chat/richie/", RichieChatView.as_view()),
     path("", include(router.urls)),
 ]

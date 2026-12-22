@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -19,6 +20,8 @@ elif DATABASE_URL or os.environ.get("DB_ENGINE", "").lower() == "postgres":
     FRAUDLENS_ENV = "production"
 else:
     FRAUDLENS_ENV = "development" if os.environ.get("DJANGO_DEBUG", "").lower() in ("1", "true", "yes") else "production"
+if FRAUDLENS_ENV not in {"development", "staging", "production", "test"}:
+    raise ImproperlyConfigured("Unknown FRAUDLENS_ENV.")
 IS_PRODUCTION = (FRAUDLENS_ENV == "production")
 raw_debug = os.environ.get("DJANGO_DEBUG", "1" if FRAUDLENS_ENV == "development" else "0")
 DEBUG = raw_debug.lower() in ("1", "true", "yes")
@@ -94,6 +97,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "config.middleware.ApiRequestMiddleware",
     "config.middleware.SimpleCorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -110,6 +114,8 @@ if IS_PRODUCTION:
     SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SECURE_SSL_REDIRECT", "1").lower() in ("1", "true", "yes")
     SESSION_COOKIE_SECURE = os.environ.get("DJANGO_SESSION_COOKIE_SECURE", "1").lower() in ("1", "true", "yes")
     CSRF_COOKIE_SECURE = os.environ.get("DJANGO_CSRF_COOKIE_SECURE", "1").lower() in ("1", "true", "yes")
+    if not (SESSION_COOKIE_SECURE and CSRF_COOKIE_SECURE and SECURE_SSL_REDIRECT):
+        raise ImproperlyConfigured("Production requires HTTPS redirects and secure cookies.")
     SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "31536000"))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = os.environ.get("DJANGO_SECURE_HSTS_SUBDOMAINS", "1").lower() in ("1", "true", "yes")
     SECURE_HSTS_PRELOAD = os.environ.get("DJANGO_SECURE_HSTS_PRELOAD", "1").lower() in ("1", "true", "yes")
@@ -188,6 +194,9 @@ else:
         }
     }
 
+if IS_PRODUCTION and DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
+    raise ImproperlyConfigured("Production requires a PostgreSQL connection.")
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -233,19 +242,31 @@ else:
         }
     }
 
+API_TOKEN_TTL_SECONDS = int(os.environ.get("API_TOKEN_TTL_SECONDS", "2592000"))
+if not 1 <= API_TOKEN_TTL_SECONDS <= 315360000:
+    raise ImproperlyConfigured("API_TOKEN_TTL_SECONDS must be between 1 and 315360000.")
+
+SHARED_RATE_LIMITS = IS_PRODUCTION or (not IS_TESTING and DATABASES["default"]["ENGINE"].endswith("postgresql"))
+TRUSTED_PROXY_COUNT = int(os.environ.get("DJANGO_TRUSTED_PROXY_COUNT", "0"))
+if TRUSTED_PROXY_COUNT < 0:
+    raise ImproperlyConfigured("DJANGO_TRUSTED_PROXY_COUNT must be nonnegative.")
+
 REST_FRAMEWORK = {
+    "NUM_PROXIES": TRUSTED_PROXY_COUNT,
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.TokenAuthentication",
+        "transactions.authentication.ExpiringTokenAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 50,
     "DEFAULT_THROTTLE_CLASSES": [
-        "rest_framework.throttling.AnonRateThrottle",
-        "rest_framework.throttling.UserRateThrottle",
+        "transactions.throttling.ApiThrottle",
     ],
     "DEFAULT_THROTTLE_RATES": {
+        "payment": os.environ.get("DJANGO_THROTTLE_PAYMENT", "60/minute"),
+        "notification": os.environ.get("DJANGO_THROTTLE_NOTIFICATION", "120/minute"),
+        "investigate": os.environ.get("DJANGO_THROTTLE_INVESTIGATE", "30/minute"),
         "anon": os.environ.get("DJANGO_THROTTLE_ANON", "60/minute"),
         "user": os.environ.get("DJANGO_THROTTLE_USER", "300/minute"),
         "auth_register": os.environ.get("DJANGO_THROTTLE_AUTH_REGISTER", "10/minute"),
@@ -258,6 +279,10 @@ REST_FRAMEWORK = {
     },
     "EXCEPTION_HANDLER": "transactions.exceptions.custom_exception_handler",
 }
+
+for scope, rate in REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"].items():
+    if not re.fullmatch(r"[1-9][0-9]*/(s|sec|second|m|min|minute|h|hour|d|day)s?", rate):
+        raise ImproperlyConfigured(f"Invalid throttle rate for {scope}. Expected a rate like 60/minute.")
 
 LOGGING = {
     "version": 1,
@@ -279,6 +304,7 @@ LOGGING = {
         },
     },
     "loggers": {
+        "fraudlens.requests": {"handlers": ["console"], "level": "INFO", "propagate": False},
         "fraudlens.security": {
             "handlers": ["console"],
             "level": "INFO",

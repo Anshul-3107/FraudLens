@@ -129,7 +129,8 @@ class SecurityFixesRegressionTests(TestCase):
                     ]
                 }
 
-        def fake_post(url, headers=None, json=None, timeout=12):
+        def fake_post(url, headers=None, json=None, timeout=12, allow_redirects=True):
+            self.assertFalse(allow_redirects)
             captured["url"] = url
             captured["headers"] = headers or {}
             captured["json"] = json
