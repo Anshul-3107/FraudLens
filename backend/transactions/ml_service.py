@@ -7,6 +7,7 @@ change the other, then run `python manage.py verify_scoring`.
 import importlib.util
 import json
 import sys
+from threading import RLock
 from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
@@ -23,18 +24,24 @@ ML_SRC = Path(settings.BASE_DIR).parent / "ml" / "src"
 MIN_HISTORY = 5                 # same cut-off as training: fewer earlier transactions -> neutral values
 NO_HISTORY_GAP = 30 * 86400     # same default as training for a card's first transaction
 DEFAULT_DISTANCE_KM = 76.0      # training average; used only if coordinates are missing
+_load_lock = RLock()
 
 
 def _load_module(name, filename):
     """Load a file from ml/src without touching sys.path (ml/src has its own config.py,
     which would clash with this project's config package)."""
-    if name in sys.modules:
-        return sys.modules[name]
-    spec = importlib.util.spec_from_file_location(name, ML_SRC / filename)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
+    with _load_lock:
+        if name in sys.modules:
+            return sys.modules[name]
+        spec = importlib.util.spec_from_file_location(name, ML_SRC / filename)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        try:
+            spec.loader.exec_module(module)
+        except BaseException:
+            sys.modules.pop(name, None)
+            raise
+        return module
 
 
 @lru_cache(maxsize=4)
@@ -145,6 +152,12 @@ def _load_bundle_cached(model_mode, artifacts_dir_str, model_path_str, thresh_pa
 
 
 def get_bundle():
+    # lru_cache alone permits several simultaneous first loads in a worker.
+    with _load_lock:
+        return _configured_bundle()
+
+
+def _configured_bundle():
     model_mode = getattr(settings, "FRAUDLENS_MODEL_MODE", "ensemble")
     artifacts = Path(settings.ML_ARTIFACTS_DIR)
     is_staging = getattr(settings, "FRAUDLENS_ENV", None) == "staging"

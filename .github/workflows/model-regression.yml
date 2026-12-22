@@ -24,4 +24,4 @@ jobs:
       - name: Check production boot and restart against ephemeral PostgreSQL
         run: |
           docker pull postgres:17
-          python3 verify_docker.py
+          python3 verify_docker.py --seconds 20 --load-report "$RUNNER_TEMP/docker-load.json"

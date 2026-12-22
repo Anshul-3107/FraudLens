@@ -29,7 +29,7 @@ def exercise(seconds):
             while perf_counter() < deadline:
                 i = len(rows)*8 + worker
                 payload = dict(card=card.pk, merchant="Shop", category="grocery_pos",
-                               currency="USD", amount="920.00" if i % 4 == 0 else "12.50",
+                               currency="USD", amount="920.00" if (len(rows)+worker) % 4 == 0 else "12.50",
                                trans_ref=f"load-{i}", occurred_at=(start+timedelta(seconds=i)).isoformat())
                 t = perf_counter()
                 response = session.post("http://127.0.0.1:8000/api/transactions/", json=payload,
@@ -42,7 +42,7 @@ def exercise(seconds):
                     if flagged != bool(body["alert_id"]) or flagged != body["transaction"]["has_alert"]:
                         raise RuntimeError("Alert mismatch")
                 rows.append((response.status_code, elapsed, flagged))
-                if response.status_code != 201:
+                if len(rows) >= 10 and all(r[0] != 201 for r in rows[-10:]):
                     break
         return rows
 

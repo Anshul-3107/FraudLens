@@ -113,6 +113,8 @@ with transaction.atomic():
                 text=True, timeout=args.seconds + 180)
             report = json.loads(output.splitlines()[-1])
             logs = subprocess.check_output(["docker", "logs", app], stderr=subprocess.STDOUT, text=True)
+            if not report["consistent"]:
+                print([line for line in logs.splitlines() if "Error:" in line][:10])
             counts = collections.Counter(line.split(":")[1] for line in logs.splitlines()
                                          if line.startswith("probe:") and line.endswith(":201:POST"))
             report.update(workers=dict(counts), local_scorer=args.local_scorer)
