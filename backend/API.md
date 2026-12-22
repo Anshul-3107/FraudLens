@@ -1,5 +1,10 @@
 # FraudLens HTTP API v1
 
+Open [the searchable local reference](http://127.0.0.1:8000/api/v1/docs/)
+with Django running. Download [OpenAPI 3.0.3](http://127.0.0.1:8000/api/v1/openapi.json)
+for client tooling. Both documents use local resources and require no login.
+The reference is read-only. It never asks for a session token.
+
 Use `/api/v1/` on servers running this release. Existing clients can keep
 using `/api/`. Both prefixes reach the same handlers without redirects,
 share credentials, quotas and notification receipts, and generate links
@@ -119,6 +124,30 @@ record. A summary can return 422 for an unsupported conversion. On 429,
 wait the number of seconds in `Retry-After`. Include the `X-Request-ID`
 response header when reporting failures. Never include the token.
 
-Clients should tolerate additional response fields. Keep the existing
-prefix pinned to v1 when introducing a future breaking version. Deploy
-the versioned server before moving clients to the new prefix.
+### Standard errors
+
+Send `X-Error-Format: standard` to opt into a common envelope on DRF
+endpoint failures. Without the header, existing response bodies are unchanged.
+Authentication and retry headers remain available in both formats. The
+health endpoint, routing errors and upstream failures have separate formats.
+
+```json
+{
+  "status": 400,
+  "code": "BAD_REQUEST",
+  "detail": "Bad Request",
+  "request_id": "cefb9c96738a42b49bfa8b2ca8c82f86",
+  "errors": {"merchant": ["This field is required."]}
+}
+```
+
+### Compatibility and retirement policy
+
+Within v1, clients should tolerate new optional fields and endpoints.
+Removing or renaming fields, changing their types, requiring new inputs
+or changing the meaning of a successful response requires a new major
+version. Keep the original prefix pinned to v1. Before retiring a route,
+publish its replacement, migration example and retirement date in this
+guide and the release notes. Mark the operation deprecated in OpenAPI and
+publish a Sunset header. Verify supported mobile releases have migrated
+before removal. No v1 retirement is scheduled.

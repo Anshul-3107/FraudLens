@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.db import connection
 from django.http import JsonResponse
 from django.urls import include, path
+from transactions.openapi import explorer, schema
 
 
 def health(request):
@@ -42,6 +43,8 @@ def health(request):
 ADMIN_URL_PATH = os.environ.get("DJANGO_ADMIN_URL", "admin/").lstrip("/")
 
 v1_patterns = [
+    path("openapi.json", schema, name="openapi"),
+    path("docs/", explorer, name="api-docs"),
     path("health/", health, name="health"),
     path("", include("transactions.urls")),
 ]

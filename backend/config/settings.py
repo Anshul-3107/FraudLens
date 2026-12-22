@@ -197,6 +197,13 @@ else:
 if IS_PRODUCTION and DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
     raise ImproperlyConfigured("Production requires a PostgreSQL connection.")
 
+if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
+    # Reuse connections per WSGI thread for both URL and explicit DB settings.
+    age = int(os.getenv("DB_CONN_MAX_AGE", "600" if DATABASE_URL else "60"))
+    if age < 0:
+        raise ImproperlyConfigured("DB_CONN_MAX_AGE must be nonnegative.")
+    DATABASES["default"].update(CONN_MAX_AGE=age, CONN_HEALTH_CHECKS=True)
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

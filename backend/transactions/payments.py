@@ -3,6 +3,7 @@ from contextlib import nullcontext
 import secrets
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from rest_framework.exceptions import ValidationError
 
@@ -28,12 +29,23 @@ def record_manual_payment(user, data):
     try:
         with setup:
             if card is None:
+                # Match notification ingestion's owner-first lock order.
+                get_user_model().objects.select_for_update().only("pk").get(pk=user.pk)
+                # Allow concurrent payment inserts to check the card FK while
+                # serializing location changes. A full row lock can deadlock
+                # against a writer that already holds the behavior profile.
+                card = cards.select_for_update(no_key=True).first()
+            elif set_home:
+                card = cards.select_for_update(no_key=True).filter(pk=card.pk).first()
+                if card is None:
+                    raise ValidationError({"card": "No card with that id on your account."})
+            if card is None:
                 card = Card.objects.create(
                     owner=user, card_ref=f"primary_{user.pk}_{secrets.token_hex(3)}",
                     label="Primary Account •• 0001",
                     home_lat=lat if set_home else None, home_long=lon if set_home else None,
                 )
-            elif set_home:
+            elif set_home and card.home_lat is None:
                 card.home_lat, card.home_long = lat, lon
                 card.save(update_fields=["home_lat", "home_long"])
 

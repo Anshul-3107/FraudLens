@@ -14,6 +14,8 @@ def main():
     parser.add_argument("--seconds", type=int, default=120)
     parser.add_argument("--local-scorer", action="store_true")
     parser.add_argument("--local-backend", action="store_true")
+    parser.add_argument("--test-contracts", action="store_true",
+                        help="Run API and PostgreSQL tests on the disposable service")
     args = parser.parse_args()
     if not 10 <= args.seconds <= 1800:
         parser.error("Duration must be 10-1800 seconds")
@@ -86,6 +88,13 @@ assert client.get('/api/v1/cards/').status_code == 301
 """)
         docker(*manage, "check", "--deploy", "--fail-level", "WARNING")
         docker(*manage, "migrate", "--check")
+        if args.test_contracts:
+            docker(*manage, "check_payment_integrity")
+            print(docker("exec", "-e", "FRAUDLENS_ENV=development", "-e", "DJANGO_DEBUG=0",
+                         "-e", "BENCHMARK_PLANS=1", app, "python", "backend/manage.py",
+                         "test", "--noinput", "transactions.test_scale", "transactions.test_storage_contract",
+                         "transactions.test_openapi", "transactions.test_cleanup",
+                         "transactions.test_notification_retries", "transactions.test_rate_limits"))
         docker(*manage, "shell", "-c", """
 from django.core.cache import cache
 from django.conf import settings

@@ -1,3 +1,4 @@
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -46,6 +47,7 @@ class SecurityFixesRegressionTests(TestCase):
         self.assertEqual(res2.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_avatar_requires_authentication_and_no_public_media_route(self):
+        self.enterContext(self.settings(MEDIA_ROOT=self.enterContext(TemporaryDirectory())))
         small_gif = (
             b"\x47\x49\x46\x38\x39\x61\x01\x00\x01\x00\x00\x00\x00\x21\xf9\x04"
             b"\x01\x00\x00\x00\x00\x2c\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02"

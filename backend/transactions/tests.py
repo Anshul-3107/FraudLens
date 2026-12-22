@@ -1,5 +1,6 @@
 from copy import copy
 from decimal import Decimal
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -159,6 +160,7 @@ class FraudLensBackendTests(TestCase):
         self.assertEqual(response.data["card_count"], 1)
 
     def test_avatar_upload_and_delete(self):
+        self.enterContext(self.settings(MEDIA_ROOT=self.enterContext(TemporaryDirectory())))
         from django.core.files.uploadedfile import SimpleUploadedFile
         self.authenticate()
 
@@ -639,7 +641,7 @@ class RealMLIngestionIntegrationTests(TestCase):
         # bundle so this test reliably exercises alert creation.
         # The production threshold and model artifacts are not modified.
         test_bundle = copy(get_bundle())
-        test_bundle.threshold = -1.0
+        test_bundle.threshold = 0.0
 
         with patch(
             "transactions.ml_service.get_bundle",
@@ -659,7 +661,7 @@ class RealMLIngestionIntegrationTests(TestCase):
         self.assertTrue(result["flagged"])
         self.assertGreaterEqual(result["score"], 0.0)
         self.assertLessEqual(result["score"], 1.0)
-        self.assertEqual(result["threshold"], -1.0)
+        self.assertEqual(result["threshold"], 0.0)
         self.assertIsNotNone(alert)
 
         # Reload objects from the test database.
@@ -769,13 +771,14 @@ class MLFeaturePipelineParityRegressionTests(TestCase):
         )
         self.assertEqual(feats2["dist_home_merchant_km"], DEFAULT_DISTANCE_KM)
 
-        # Non-finite coordinate (NaN)
+        # Simulate a bad in-memory feature without persisting an invalid coordinate.
         card_nan = Card.objects.create(
             owner=self.user,
             card_ref="NAN-HOME-LAT",
-            home_lat=float("nan"),
+            home_lat=None,
             home_long=-74.0060,
         )
+        card_nan.home_lat = float("nan")
         feats3 = compute_features(
             card=card_nan,
             occurred_at=self.now,

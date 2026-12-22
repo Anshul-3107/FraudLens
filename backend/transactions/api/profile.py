@@ -2,6 +2,7 @@
 import os
 import uuid
 
+from django.contrib.auth import get_user_model
 from django.db import transaction as db_transaction
 from django.http import FileResponse
 from django.urls import reverse
@@ -12,6 +13,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from ..cleanup import enqueue
 from ..models import Card, UserBehaviorProfile, UserProfile
 from ..serializers import DeleteAccountSerializer
 from .request import request_id, logger
@@ -42,8 +44,9 @@ class MeView(APIView):
     def get(self, request):
         user = request.user
         avatar_url = None
-        if hasattr(user, "profile") and user.profile.avatar:
-            avatar_url = _build_avatar_url(request, user.profile)
+        profile = UserProfile.objects.filter(user=user).first()
+        if profile and profile.avatar:
+            avatar_url = _build_avatar_url(request, profile)
         return Response({
             "id": user.id,
             "username": user.username,
@@ -62,25 +65,25 @@ class MeView(APIView):
         user = request.user
         user_id = user.id
 
-        # Remove stored avatar file if present
-        if hasattr(user, "profile") and user.profile.avatar:
-            user.profile.avatar.delete(save=False)
-
-        # Remove any trained personal ML artifact files for this user's cards
-        user_cards = Card.objects.filter(owner=user)
-        for bp in UserBehaviorProfile.objects.filter(card__in=user_cards):
-            if bp.model_artifact_path and os.path.isfile(bp.model_artifact_path):
-                try:
-                    os.remove(bp.model_artifact_path)
-                except OSError:
-                    pass
-
         with db_transaction.atomic():
+            locked = get_user_model().objects.select_for_update().filter(pk=user_id, is_active=True).first()
+            if locked is None or locked.password != user.password:
+                return Response({"detail": "Account credentials changed."}, status=409)
+            profile = UserProfile.objects.select_for_update().filter(user=locked).first()
+            if profile and profile.avatar:
+                enqueue("avatar", profile.avatar.name)
+            user_cards = Card.objects.filter(owner=locked)
+            for bp in UserBehaviorProfile.objects.filter(card__in=user_cards):
+                # Derive paths from owned card IDs, never arbitrary stored paths.
+                if bp.model_artifact_path:
+                    enqueue("model", f"card_{bp.card_id}_iso.joblib")
+                if bp.usd_model_path:
+                    enqueue("model", f"usd_v1/card_{bp.card_id}_iso.joblib")
             # Card.owner uses SET_NULL by default, so delete user's cards explicitly
             # to cascade transactions, alerts, investigations, and behavior profiles.
             user_cards.delete()
             Token.objects.filter(user=user).delete()
-            user.delete()
+            locked.delete()
 
         if hasattr(request, "session") and request.session:
             request.session.flush()
@@ -102,12 +105,13 @@ class AvatarUploadView(APIView):
     throttle_scope = "avatar_upload"
 
     def get(self, request):
-        if not hasattr(request.user, "profile") or not request.user.profile.avatar:
+        profile = UserProfile.objects.filter(user=request.user).first()
+        if not profile or not profile.avatar:
             return Response(
                 {"error": "No avatar found."},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        avatar = request.user.profile.avatar
+        avatar = profile.avatar
         try:
             file_handle = avatar.open("rb")
         except FileNotFoundError:
@@ -163,20 +167,24 @@ class AvatarUploadView(APIView):
         avatar_file.seek(0)
         avatar_file.name = f"{uuid.uuid4().hex}.{ext}"
 
-        profile, _ = UserProfile.objects.get_or_create(user=request.user)
-        if profile.avatar:
-            profile.avatar.delete(save=False)
-
-        profile.avatar = avatar_file
-        profile.save()
+        with db_transaction.atomic():
+            profile, _ = UserProfile.objects.select_for_update().get_or_create(user=request.user)
+            if profile.avatar:
+                enqueue("avatar", profile.avatar.name)
+            profile.avatar = avatar_file
+            profile.save()
         return Response({
             "message": "Avatar uploaded successfully.",
             "avatar_url": _build_avatar_url(request, profile),
         }, status=status.HTTP_200_OK)
 
     def delete(self, request):
-        if hasattr(request.user, "profile") and request.user.profile.avatar:
-            request.user.profile.avatar.delete(save=True)
+        with db_transaction.atomic():
+            profile = UserProfile.objects.select_for_update().filter(user=request.user).first()
+            if profile and profile.avatar:
+                enqueue("avatar", profile.avatar.name)
+                profile.avatar = None
+                profile.save(update_fields=["avatar", "updated_at"])
         return Response({
             "message": "Avatar removed successfully.",
             "avatar_url": None,

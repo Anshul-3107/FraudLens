@@ -41,14 +41,14 @@ flowchart LR
 
 ## Local benchmarks
 
-**3,166 payments recorded · 0 failed requests · 790 alerts** in a 60-second Docker test with eight concurrent clients and two Gunicorn workers.
+**3,130 payments recorded · 0 failed requests · 782 alerts** in a 60-second Docker test with eight concurrent clients and two Gunicorn workers.
 
 | Measurement | Result |
 | --- | ---: |
-| Successful payment writes per second | 52.64 |
-| Median latency | 143.93 ms |
-| 95th percentile latency | 236.12 ms |
-| 99th percentile latency | 275.98 ms |
+| Successful payment writes per second | 52.07 |
+| Median latency | 148.76 ms |
+| 95th percentile latency | 218.75 ms |
+| 99th percentile latency | 266.92 ms |
 | Dashboard peak Python allocations, 10,000 synthetic rows | 11.96 → 0.77 MiB |
 
 The write test used PostgreSQL 17, one shared card with 2,000 prior payments, elevated test quotas and the working backend mounted in a prebuilt image. The dashboard measurement was a separate SQLite experiment. These results describe local workloads. Production latency and fraud detection accuracy require separate measurements.
@@ -56,7 +56,7 @@ The write test used PostgreSQL 17, one shared card with 2,000 prior payments, el
 <details>
 <summary><strong>What the verification covered</strong></summary>
 
-- 218 backend tests passed on SQLite with two skips. A separate PostgreSQL run passed 37 focused tests.
+- All 230 backend tests passed on PostgreSQL, including a query plan check with 100,000 synthetic payments. SQLite passed 226 with four PostgreSQL-specific skips.
 - Historical replay compared 244 rows against 11,689 prior events with zero maximum raw score difference. This measures prediction consistency.
 - A recovery drill restored synthetic data into a fresh PostgreSQL database and checked the payment, card, alert and migration state.
 - The deployment rehearsal checked startup, restart, health, static files, cache access and stored payment counts.
@@ -90,6 +90,8 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/health/
 ```
 
 Look for `ok` in `status`, `database` and `ml_models`. The [API guide](backend/API.md) includes a login walkthrough and a sample payment.
+Browse the [local API explorer](http://127.0.0.1:8000/api/v1/docs/) or import
+the [OpenAPI document](http://127.0.0.1:8000/api/v1/openapi.json) into your client.
 
 ### 3. Launch the Android app
 

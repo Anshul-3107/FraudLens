@@ -29,6 +29,25 @@ Roll back code only if the database schema remains compatible.
 
 ## Backup and recovery
 
+Before migrating a database already on transactions 0012, run
+`python backend/manage.py check_payment_integrity`. Resolve any reported
+violations without silently changing financial records. Migration 0013
+checks existing rows and 0014 replaces the card history index. Plan a
+maintenance window for table scans and locks. Migration 0015 creates the
+file cleanup queue.
+
+### File cleanup
+
+Avatar and personal model removals run after account changes commit.
+If storage is unavailable, committed tasks remain in the database.
+Run `python backend/manage.py retry_file_cleanup` from a scheduled worker
+with the same persistent storage and settings as the API. Alert on a
+nonzero exit and inspect pending jobs before switching storage roots.
+Check restored cleanup jobs against restored media before enabling the
+worker after recovery.
+
+### PostgreSQL archives
+
 Use PostgreSQL client tools and a protected backup directory on a
 filesystem supporting hard links. Configure PGHOST, PGPORT, PGDATABASE,
 PGUSER, connection security and a password file for the backup service.
@@ -99,5 +118,5 @@ The image supplies dependencies and model artifacts. Repeat without
 --local-backend to verify a freshly built release image.
 
 ```powershell
-.venv/Scripts/python.exe -B verify_docker.py --local-backend --seconds 60 --load-report "$env:TEMP/fraudlens-load.json"
+.venv/Scripts/python.exe -B verify_docker.py --local-backend --test-contracts --seconds 60 --load-report "$env:TEMP/fraudlens-load.json"
 ```

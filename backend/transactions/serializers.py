@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
 from .fx import FALLBACK
@@ -19,7 +20,9 @@ class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField(required=False, allow_blank=True)
 
     def validate_username(self, value):
-        value = value.strip()
+        value = User.normalize_username(value.strip())
+        if len(value) > 150:
+            raise serializers.ValidationError("Username cannot exceed 150 characters.")
         if not value:
             raise serializers.ValidationError("Username cannot be blank.")
         if len(value) < 3:
@@ -37,11 +40,17 @@ class RegisterSerializer(serializers.Serializer):
         return attrs
 
     def create(self, validated_data):
-        return User.objects.create_user(
-            username=validated_data["username"].strip(),
-            password=validated_data["password"],
-            email=validated_data.get("email", "").strip(),
-        )
+        username = validated_data["username"]
+        try:
+            with transaction.atomic():
+                return User.objects.create_user(
+                    username=username, password=validated_data["password"],
+                    email=validated_data.get("email", "").strip(),
+                )
+        except IntegrityError:
+            if User.objects.filter(username=username).exists():
+                raise serializers.ValidationError({"username": ["That username is already taken."]})
+            raise
 
 
 class CardSerializer(serializers.ModelSerializer):

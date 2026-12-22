@@ -97,6 +97,18 @@ authentication costs.
 
 ## Verification
 
+For PostgreSQL, `DB_CONN_MAX_AGE` controls per-thread connection reuse.
+Defaults are 60 seconds with individual DB variables and 600 seconds
+with DATABASE_URL. Zero disables reuse. Budget a connection per active
+WSGI thread per replica plus headroom for jobs and administration.
+Connections are health checked on reuse. This does not impose a global
+pool limit. Review actual connection pressure before adding a pooler.
+
+Set `BENCHMARK_PLANS=1` and run `python backend/manage.py test transactions.test_scale`
+on a disposable PostgreSQL test instance. It creates 100,000 synthetic
+payments, analyzes their distribution and reports median execution times
+and plan nodes for seven runs. Planner choices and timings vary with hardware.
+
 From the repository root with the virtual environment active, run
 `python backend/manage.py test transactions --noinput` using development
 settings. Run concurrency checks against a disposable PostgreSQL instance.

@@ -21,7 +21,13 @@ jobs:
             transactions.test_model_release transactions.test_artifact_release \
             transactions.test_advanced_parity transactions.test_advanced_shadow \
             transactions.test_currency transactions.test_drift
+      - name: Verify API contracts, storage integrity and cleanup
+        run: |
+          docker run --rm --network none -e FRAUDLENS_ENV=development -e DB_ENGINE=sqlite \
+            fraudlens:verify python backend/manage.py test --noinput \
+            transactions.test_openapi transactions.test_api_versions transactions.test_input_contract \
+            transactions.test_storage_contract transactions.test_cleanup
       - name: Check production boot and restart against ephemeral PostgreSQL
         run: |
           docker pull postgres:17
-          python3 verify_docker.py --seconds 20 --load-report "$RUNNER_TEMP/docker-load.json"
+          python3 verify_docker.py --test-contracts --seconds 20 --load-report "$RUNNER_TEMP/docker-load.json"

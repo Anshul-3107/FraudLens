@@ -2,6 +2,13 @@ from django.conf import settings
 from django.db import models
 
 
+class PendingFileDeletion(models.Model):
+    """Cleanup survives a storage outage or process exit after DB commit."""
+    kind = models.CharField(max_length=10, choices=[("avatar", "Avatar"), ("model", "Personal model")])
+    name = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class RateLimitBucket(models.Model):
     key = models.CharField(max_length=64, primary_key=True)
     history = models.JSONField(default=dict)
@@ -22,6 +29,12 @@ class Card(models.Model):
     home_lat = models.FloatField(null=True, blank=True)
     home_long = models.FloatField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(home_lat__range=(-90, 90)), name="card_lat_range"),
+            models.CheckConstraint(condition=models.Q(home_long__range=(-180, 180)), name="card_lon_range"),
+        ]
 
     def __str__(self):
         return self.label or f"Card {self.card_ref[-4:]}"
@@ -73,7 +86,14 @@ class Transaction(models.Model):
 
     class Meta:
         ordering = ["-occurred_at"]
-        indexes = [models.Index(fields=["card", "occurred_at"])]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0, amount__lte="9999999999.99"),
+                                   name="payment_amount_range"),
+            models.CheckConstraint(condition=models.Q(merch_lat__range=(-90, 90)), name="payment_lat_range"),
+            models.CheckConstraint(condition=models.Q(merch_long__range=(-180, 180)), name="payment_lon_range"),
+            models.CheckConstraint(condition=models.Q(txn_type__in=["sent", "received"]), name="payment_direction"),
+        ]
+        indexes = [models.Index(fields=["card", "occurred_at", "id"], name="payment_card_time_id_idx")]
 
     def __str__(self):
         return f"{self.merchant} ${self.amount} ({self.trans_ref[:8]})"
@@ -102,6 +122,12 @@ class Alert(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(score__range=(0, 1)), name="alert_score_range"),
+            models.CheckConstraint(condition=models.Q(threshold__range=(0, 1)), name="alert_threshold_range"),
+            models.CheckConstraint(condition=models.Q(status__in=["open", "in_review", "resolved"]),
+                                   name="alert_valid_status"),
+        ]
 
     def __str__(self):
         return f"Alert {self.pk}: score {self.score:.2f} ({self.status})"
@@ -124,6 +150,12 @@ class Investigation(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(verdict__in=["confirmed_fraud", "false_positive", "needs_info"]),
+                name="investigation_valid_verdict",
+            ),
+        ]
         indexes = [
             models.Index(fields=["alert", "-created_at", "-id"], name="investigation_latest_idx"),
         ]

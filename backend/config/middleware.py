@@ -1,5 +1,6 @@
 """Security and CORS Middleware for FraudLens."""
 import logging
+from http import HTTPStatus
 from time import perf_counter
 from uuid import uuid4
 
@@ -14,6 +15,26 @@ requests_logger = logging.getLogger("fraudlens.requests")
 class ApiRequestMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
+
+    def process_template_response(self, request, response):
+        # Format DRF failures before rendering, including explicit 400 responses.
+        if not hasattr(request, "request_id") or not hasattr(response, "data") or response.status_code < 400:
+            return response
+        patch_vary_headers(response, ("X-Error-Format",))
+        if request.headers.get("X-Error-Format") != "standard":
+            return response
+        body = response.data
+        fields = body if isinstance(body, dict) else {"non_field_errors": body}
+        status = HTTPStatus(response.status_code)
+        detail = fields.get("detail") or fields.get("error")
+        response.data = {
+            "status": status.value,
+            "code": fields.get("error_code", status.name),
+            "detail": detail if isinstance(detail, str) else status.phrase,
+            "request_id": request.request_id,
+            "errors": {k: v for k, v in fields.items() if k not in ("detail", "error", "error_code")},
+        }
+        return response
 
     def __call__(self, request):
         if not request.path_info.startswith("/api/"):
@@ -80,7 +101,7 @@ class SimpleCorsMiddleware:
             response["Access-Control-Allow-Origin"] = origin
             response["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
             response["Access-Control-Allow-Headers"] = (
-                "Accept, Authorization, Content-Type, Origin, X-CSRFToken, X-Requested-With, Idempotency-Key"
+                "Accept, Authorization, Content-Type, Origin, X-CSRFToken, X-Requested-With, Idempotency-Key, X-Error-Format"
             )
             response["Access-Control-Allow-Credentials"] = "true"
             response["Access-Control-Max-Age"] = "86400"
@@ -88,6 +109,6 @@ class SimpleCorsMiddleware:
             response["Access-Control-Allow-Origin"] = "*"
             response["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
             response["Access-Control-Allow-Headers"] = (
-                "Accept, Authorization, Content-Type, Origin, X-CSRFToken, X-Requested-With, Idempotency-Key"
+                "Accept, Authorization, Content-Type, Origin, X-CSRFToken, X-Requested-With, Idempotency-Key, X-Error-Format"
             )
             response["Access-Control-Max-Age"] = "86400"
