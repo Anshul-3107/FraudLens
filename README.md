@@ -1,11 +1,13 @@
 <div align="center">
-  <img src="docs/fraudlens.svg" width="100%" alt="FraudLens ? Understand what makes a payment unusual.">
-  <p><strong><a href="#inside-the-app">App preview</a> ? <a href="#follow-a-payment">How it works</a> ? <a href="#quick-start">Quick start</a> ? <a href="#local-benchmarks">Benchmarks</a> ? <a href="backend/API.md">API guide</a></strong></p>
+  <img src="docs/fraudlens.svg" width="100%" alt="FraudLens — Understand what makes a payment unusual.">
+  <p><strong><a href="#inside-the-app">App preview</a> · <a href="#follow-a-payment">How it works</a> · <a href="#quick-start">Quick start</a> · <a href="#deployment">Deployment</a> · <a href="#local-benchmarks">Benchmarks</a> · <a href="backend/API.md">API guide</a></strong></p>
 </div>
 
 # FraudLens
 
-**Would a ?4,500 grocery payment stand out if you usually spend ?500?** FraudLens helps you answer that question on Android. It compares payments with spending history, shows why a transaction drew attention and keeps a record of your review.
+**Would a ₹4,500 grocery payment stand out if you usually spend ₹500?** FraudLens helps you answer that question on Android. It compares payments with spending history, shows why a transaction drew attention and keeps a record of your review.
+
+[Live API explorer](https://fraudlens-backend-wy6k.onrender.com/api/v1/docs/) · [Service health](https://fraudlens-backend-wy6k.onrender.com/api/health/) · [OpenAPI schema](https://fraudlens-backend-wy6k.onrender.com/api/v1/openapi.json)
 
 ## Inside the app
 
@@ -15,7 +17,7 @@
   <img src="docs/richie.png" width="31%" alt="Richie assistant offering to explain the latest alert">
 </p>
 
-<p align="center"><sub>Sign in ? Review spending ? Ask Richie &nbsp; / &nbsp; Flutter renders with sample data</sub></p>
+<p align="center"><sub>Sign in · Review spending · Ask Richie &nbsp; / &nbsp; Flutter renders with sample data</sub></p>
 
 | To do this | In the app |
 | --- | --- |
@@ -23,6 +25,8 @@
 | Find a transaction | Tap the dashboard summary to open **Activity**. Filter the list, then open a payment to see its risk factors. |
 | Investigate a warning | Open **Review** or **Alerts**, inspect the evidence and record a verdict. |
 | Ask a follow-up | Tap the floating **Richie** button to ask about recent spending or an alert. Gemini configuration is optional. |
+| Personalize your profile | Open **Account & Settings → Manage account → Display Name**. Clearing the field restores your username on screen. |
+| Manage permissions | Open **Privacy** to manage payment detection and location access. **Privacy Policy** opens separately. |
 
 > [!IMPORTANT]
 > FraudLens helps people review transactions. It cannot verify bank ownership, block a payment, freeze a card or file a dispute. An alert alone does not establish fraud.
@@ -43,7 +47,7 @@ flowchart LR
     style H fill:#40252b,color:#ffddd0,stroke:#d78d7b
 ```
 
-1. **Capture.** Suppose the phone loses connectivity after submitting the ?4,500 payment. The notification API can replay the original result when the queue retries with the same `Idempotency-Key`. Reusing that key for a different payment returns HTTP 409.
+1. **Capture.** Suppose the phone loses connectivity after submitting the ₹4,500 payment. The notification API can replay the original result when the queue retries with the same `Idempotency-Key`. Reusing that key for a different payment returns HTTP 409.
 2. **Score.** FraudLens uses XGBoost and Isolation Forest alongside spending history. The response includes a risk score, the decision threshold and reasons. A flagged payment also gets an alert ID.
 3. **Review.** A large bill might be a monthly grocery run. The reviewer can mark an alert as a false positive, confirm fraud or request more information. The verdict and alert status update together.
 
@@ -93,12 +97,25 @@ flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
 ```
 
 > [!NOTE]
-> A plain `flutter run` defaults to the hosted Railway backend. Check your target before submitting test data. Manual entry works without notification or SMS access.
+> A plain `flutter run` defaults to the hosted Render backend. Check your target before submitting test data. Manual entry works without notification or SMS access.
 
-### Optional services
+## Deployment
 
-- **Richie** reads `GEMINI_API_KEY` from the backend environment. Set it in `backend/.env` locally or in the deployed service?s variables. Keep it out of Flutter and Git.
-- **Monitoring** uses the [heartbeat dashboard](heartbeat/README.md). Browser checks require an open page. An external schedule can check the endpoint independently. A healthy response covers the database and ML models, but does not verify Gemini access.
+The Android app connects to a Django REST API running in Docker on **Render**. **Neon PostgreSQL** stores account details, payments, alerts and review decisions. The backend loads the scoring models from the image.
+
+| Component | Configuration |
+| --- | --- |
+| Render web service | Deploy `backend/dashboard-api` from the repository root with [Dockerfile](Dockerfile). Leave Docker Command empty so the container runs migrations, prepares the cache and static files, then starts Gunicorn. |
+| Django | Set `FRAUDLENS_ENV=production`, `DJANGO_DEBUG=0` and a strong `DJANGO_SECRET_KEY`. Set `DJANGO_ALLOWED_HOSTS` to your exact hostname and `DJANGO_CSRF_TRUSTED_ORIGINS` to its HTTPS origin. |
+| Neon | Set `DATABASE_URL` to the PostgreSQL connection string, including its SSL parameters. A fresh database starts empty. |
+| Richie | Set `GEMINI_API_KEY` on the backend to enable chat. Keep credentials out of the app and repository. |
+| Android | To use your own deployment, run `flutter run --dart-define=API_BASE_URL=https://your-service.onrender.com` from `mobile/`. |
+
+### Health and monitoring
+
+- **Deployment check** · Render requests `/api/v1/openapi.json` to verify that Django can serve the API schema without waiting for the first model load.
+- **Database and model check** · The external heartbeat requests `/api/health/` every four minutes. Look for `ok` in `status`, `database` and `ml_models`. Test Gemini separately in Richie.
+- **Optional dashboard** · The [heartbeat webpage](heartbeat/README.md) runs its own checks while open. The external scheduler runs independently.
 
 ## Local benchmarks
 
@@ -137,6 +154,8 @@ See [deployment and recovery instructions](backend/OPERATIONS.md) and the [model
 
 ## Data and privacy
 
-Payment notifications can contain financial information. Enable notification or SMS access only if you want automatic capture. When Gemini chat is configured, the backend sends conversation content and account context, including recent transactions and alerts, to the provider. Keep tokens, database backups, personal models and real payment data out of Git.
+On first sign-in for each account on a device, FraudLens shows a safety notice. Acknowledging it grants no Android permissions. You can revisit the notice under **Account & Settings → Privacy**.
+
+Pending payment events can include message text stored on the phone. The backend receives extracted payment details and, when permitted, location data. Enable notification or SMS access only if you want automatic capture. When Gemini chat is configured, the backend sends conversation content and account context, including recent transactions and alerts, to the provider. Keep tokens, database backups, personal models and real payment data out of Git.
 
 Use the [production checklist](backend/OPERATIONS.md) before connecting a public server. The versioned API lives at `/api/v1/`. Existing mobile clients can continue using `/api/`.

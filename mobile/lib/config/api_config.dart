@@ -4,9 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ApiConfig {
   static const String _kPrefBaseUrlKey = 'fraudlens_api_base_url';
 
-  // Live Railway production backend endpoint
+  // Live Render production backend endpoint
   static const String productionBaseUrl =
-      'https://fraudlens-production-b8753820.up.railway.app';
+      'https://fraudlens-backend-wy6k.onrender.com';
 
   // Build-time override via --dart-define=API_BASE_URL=https://...
   static const String _dartDefineBaseUrl = String.fromEnvironment(
@@ -50,7 +50,7 @@ class ApiConfig {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_kPrefBaseUrlKey);
     // If a physical Android device had previously saved a local development endpoint
-    // (10.0.2.2 or 127.0.0.1), clear it so it transparently connects to the live production Railway endpoint.
+    // (10.0.2.2 or 127.0.0.1), clear it so it transparently connects to the live production Render endpoint.
     if (saved != null &&
         (saved.trim() == 'http://10.0.2.2:8000' ||
             saved.trim() == 'http://127.0.0.1:8000' ||

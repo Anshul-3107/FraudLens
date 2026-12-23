@@ -1,4 +1,4 @@
-const endpoint = "https://fraudlens-production-b8753820.up.railway.app/api/health/";
+const endpoint = "https://fraudlens-backend-wy6k.onrender.com/api/health/";
 
 module.exports = async function health(req, res) {
   if (req.method !== "GET") {

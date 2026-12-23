@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Stop'
-$endpoint = 'https://fraudlens-production-b8753820.up.railway.app/api/health/'
+$endpoint = 'https://fraudlens-backend-wy6k.onrender.com/api/health/'
 $api = 'https://api.cron-job.org/jobs'
 $secret = Read-Host 'Paste your cron-job.org Settings API key (hidden)' -AsSecureString
 $headers = @{Authorization = 'Bearer ' + ([System.Net.NetworkCredential]::new('', $secret)).Password.Trim()}
 try {
     $job = @{
-        title = 'FraudLens Railway heartbeat'
+        title = 'FraudLens Render heartbeat'
         url = $endpoint
         enabled = $true
         saveResponses = $false
