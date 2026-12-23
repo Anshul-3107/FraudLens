@@ -1,46 +1,12 @@
-"""Linked bank cards and behavior profiles."""
-import secrets
+"""Payment records and behavior profiles."""
 
-from rest_framework import permissions, status, viewsets
+from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from ..models import Card, UserBehaviorProfile
 from ..permissions import IsOwnerOrStaff, visible_cards
-from ..serializers import CardSerializer, LinkBankAccountSerializer
-from .request import logger, request_id
-
-
-class LinkBankAccountView(APIView):
-    """Links a real bank account / card to the user's profile."""
-    permission_classes = [permissions.IsAuthenticated]
-    throttle_scope = "account_link"
-
-    def post(self, request):
-        serializer = LinkBankAccountSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        data = serializer.validated_data
-
-        account_number = data["account_number"]
-        bank_name = data["bank_name"]
-        home_lat = data.get("home_lat")
-        home_long = data.get("home_long")
-
-        last4 = account_number[-4:]
-        card_ref = f"bank_{request.user.id}_{last4}_{secrets.token_hex(3)}"
-        label = f"{bank_name} A/c •• {last4}"
-
-        card = Card.objects.create(
-            owner=request.user,
-            card_ref=card_ref,
-            label=label,
-            home_lat=home_lat,
-            home_long=home_long,
-        )
-
-        logger.info("Bank account linked user_id=%s request_id=%s", request.user.pk, request_id(request))
-        return Response(CardSerializer(card).data, status=status.HTTP_201_CREATED)
+from ..serializers import CardSerializer
 
 
 class CardViewSet(viewsets.ReadOnlyModelViewSet):

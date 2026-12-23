@@ -196,7 +196,7 @@ void main() {
     });
 
     testWidgets(
-      'Renders all 3 fixed destinations without horizontal scrolling on 320px and 360px',
+      'Renders home shortcuts without horizontal scrolling on 320px and 360px',
       (tester) async {
         for (final width in [320.0, 360.0]) {
           final size = Size(width, 640);
@@ -210,41 +210,48 @@ void main() {
           await tester.pump(const Duration(milliseconds: 200));
 
           expect(tester.takeException(), isNull);
-          expect(find.byType(NavigationBar), findsOneWidget);
-          expect(find.text('Home'), findsWidgets);
-          expect(find.text('Activity'), findsWidgets);
-          expect(find.text('Alerts'), findsWidgets);
+          expect(find.byType(NavigationBar), findsNothing);
+          expect(find.byTooltip('Home'), findsOneWidget);
+          expect(find.byTooltip('Filter'), findsNothing);
+          expect(find.text('Review'), findsOneWidget);
           expect(find.text('Accounts'), findsNothing);
         }
       },
     );
 
-    testWidgets('Tapping destinations switches active screen cleanly', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(360, 640));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgets(
+      'Back arrows return from Activity and Alerts to the dashboard',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(360, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        createTestApp(child: const AppShell(), size: const Size(360, 640)),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
+        await tester.pumpWidget(
+          createTestApp(child: const AppShell(), size: const Size(360, 640)),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
 
-      await tester.tap(find.text('Activity').last);
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(tester.takeException(), isNull);
+        await tester.tap(find.text('PAYMENT REVIEW'));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.takeException(), isNull);
 
-      await tester.tap(find.text('Alerts').last);
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(tester.takeException(), isNull);
+        expect(find.text('Activity'), findsOneWidget);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Review'));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.takeException(), isNull);
 
-      await tester.tap(find.text('Home').last);
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(tester.takeException(), isNull);
-    });
+        expect(find.text('Alerts'), findsWidgets);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(find.text('PAYMENT REVIEW'), findsOneWidget);
+        expect(find.byType(BackButton), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('Tablet viewport (>= 768px) switches to NavigationRail', (
+    testWidgets('Tablet viewport (>= 768px) uses the same home shortcuts', (
       tester,
     ) async {
       const tabletSize = Size(820, 900);
@@ -257,7 +264,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.byTooltip('Home'), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
       expect(tester.takeException(), isNull);
     });

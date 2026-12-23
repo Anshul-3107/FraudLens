@@ -127,7 +127,7 @@ class TransactionCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        'Unlinked account',
+                        'Detected account',
                         style: TextStyle(
                           color: colors.amber,
                           fontSize: 10.5,

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/app_theme.dart';
+import '../../widgets/home_button.dart';
 import '../../providers/alert_provider.dart';
 import '../../providers/card_provider.dart';
 import '../../providers/currency_provider.dart';
@@ -16,7 +17,8 @@ import '../investigations/investigations_list_screen.dart';
 import 'alert_detail_screen.dart';
 
 class AlertsListScreen extends StatefulWidget {
-  const AlertsListScreen({super.key});
+  final VoidCallback? onHome;
+  const AlertsListScreen({super.key, this.onHome});
 
   @override
   State<AlertsListScreen> createState() => _AlertsListScreenState();
@@ -276,8 +278,12 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
-        title: const Text('Alerts'),
+        leading: widget.onHome == null ? null : const BackButton(),
+        titleSpacing: widget.onHome == null ? null : 0,
+        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Alerts')),
         actions: [
+          if (widget.onHome != null)
+            FraudLensHomeButton(onPressed: widget.onHome!),
           if (_selectedSection == 0)
             IconButton(
               icon: Badge(
@@ -354,7 +360,7 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                           label: 'All',
                           isSelected:
                               activeStatus == null || activeStatus.isEmpty,
-                          color: colors.tealPrimary,
+                          color: colors.bronze,
                           onTap: () => alertProvider.setStatus(null),
                         ),
                         const SizedBox(width: 8),
@@ -437,10 +443,12 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                   : alertProvider.alerts.isEmpty
                   ? EmptyStateView(
                       icon: Icons.verified_user_outlined,
-                      title: 'No Alerts Found',
+                      title: alertProvider.hasActiveFilters
+                          ? 'No matching alerts'
+                          : 'No alerts yet',
                       message: alertProvider.hasActiveFilters
                           ? 'No alerts match your current filters.'
-                          : 'Everything looks normal across your accounts.',
+                          : 'When a payment is flagged, you can review the reasons and record a decision here.',
                       accentColor: colors.emerald,
                       actionLabel: alertProvider.hasActiveFilters
                           ? 'Clear filters'
@@ -562,8 +570,8 @@ class _AlertsListScreenState extends State<AlertsListScreen> {
                                                     if (alert.latestVerdict !=
                                                         null)
                                                       VerdictBadge(
-                                                        verdict:
-                                                            alert.latestVerdict!,
+                                                        verdict: alert
+                                                            .latestVerdict!,
                                                       ),
                                                   ],
                                                 ),
@@ -785,7 +793,7 @@ class _StatusFilterChip extends StatelessWidget {
     final effectiveColor = color ?? colors.textPrimary;
     final selectedFg = (color != null || !colors.isDark)
         ? Colors.white
-        : const Color(0xFF0F0F11);
+        : const Color(0xFF171719);
 
     return Material(
       color: isSelected ? effectiveColor : colors.surface,

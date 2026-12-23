@@ -9,7 +9,6 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/error_view.dart';
 import '../../widgets/loading_indicator.dart';
 import '../profile/profile_screen.dart';
-import 'link_account_screen.dart';
 
 class CardsListScreen extends StatefulWidget {
   final Function(int tabIndex)? onNavigateTab;
@@ -53,13 +52,6 @@ class _CardsListScreenState extends State<CardsListScreen> {
     return 'AC';
   }
 
-  Future<void> _openLinkBank() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const LinkAccountScreen()),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -70,22 +62,6 @@ class _CardsListScreenState extends State<CardsListScreen> {
       appBar: AppBar(
         title: const Text('Accounts'),
         actions: [
-          IconButton(
-            icon: Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: colors.primaryBg,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                Icons.add_rounded,
-                size: 19,
-                color: colors.primarySoft,
-              ),
-            ),
-            tooltip: 'Link bank or card',
-            onPressed: _openLinkBank,
-          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: 'Account & Settings',
@@ -113,11 +89,9 @@ class _CardsListScreenState extends State<CardsListScreen> {
           : cardProvider.cards.isEmpty
           ? EmptyStateView(
               icon: Icons.account_balance_wallet_outlined,
-              title: 'No Accounts Linked',
+              title: 'No accounts detected',
               message:
-                  'Link a bank account or card, or let FraudLens automatically add accounts from payment notifications.',
-              actionLabel: 'Link bank account',
-              onAction: _openLinkBank,
+                  'Accounts appear here when FraudLens detects payments in supported notifications or bank messages.',
             )
           : RefreshIndicator(
               onRefresh: () => cardProvider.loadCards(),
@@ -224,7 +198,7 @@ class _CardsListScreenState extends State<CardsListScreen> {
                                               Icon(
                                                 isUnregistered
                                                     ? Icons.radar_rounded
-                                                    : Icons.verified_rounded,
+                                                    : Icons.history_rounded,
                                                 size: 12,
                                                 color: Colors.white,
                                               ),
@@ -232,8 +206,8 @@ class _CardsListScreenState extends State<CardsListScreen> {
                                               Flexible(
                                                 child: Text(
                                                   isUnregistered
-                                                      ? 'Unlinked · Auto-captured'
-                                                      : 'Protected · ID #${card.id}',
+                                                      ? 'Auto-detected'
+                                                      : 'Saved label',
                                                   style: const TextStyle(
                                                     color: Colors.white,
                                                     fontSize: 11,

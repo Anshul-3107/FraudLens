@@ -52,7 +52,7 @@ def fields(serializer):
 
 def schemas():
     result = {name: fields(getattr(api, name + "Serializer")) for name in (
-        "Register", "ChangePassword", "DeleteAccount", "LinkBankAccount", "TransactionCreate",
+        "Register", "ChangePassword", "DeleteAccount", "TransactionCreate",
         "ProcessNotification", "InvestigationCreate", "RichieChat", "Card", "Transaction",
         "Alert", "Investigation",
     )}
@@ -64,7 +64,6 @@ def schemas():
     result["Alert"]["properties"]["reasons"] = array({})
     result["Investigation"]["properties"]["analyst_name"] = OPTIONAL_TEXT
     result["Register"]["properties"]["username"]["minLength"] = 3
-    result["LinkBankAccount"]["properties"]["account_number"]["pattern"] = "^[0-9]{4,32}$"
     result["RichieChat"]["properties"]["history"]["items"] = obj(sender=TEXT, text=TEXT)
     result.update(
         Login=obj(username=TEXT, password=dict(TEXT, format="password", writeOnly=True)),
@@ -147,7 +146,6 @@ def specification():
     route("get", "/auth/avatar/", "Image")
     route("post", "/auth/avatar/", "Avatar", "Upload")
     route("delete", "/auth/avatar/", "Avatar")
-    route("post", "/accounts/link-bank/", "Card", "LinkBankAccount", statuses=(201,))
     route("post", "/chat/richie/", "Reply", "RichieChat")
     dates = dict(card=dict(INTEGER, minimum=1), date_from=DATE, date_to=DATE)
     route("get", "/summary/", "Summary", query=dates)

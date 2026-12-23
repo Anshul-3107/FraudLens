@@ -176,30 +176,6 @@ def _validate_finite_coord(value, name):
     return value
 
 
-class LinkBankAccountSerializer(LocationSerializer):
-    coordinate_prefix = "home"
-    bank_name = serializers.CharField(required=False, allow_blank=True, default="Primary Bank", max_length=80)
-    account_number = serializers.CharField(min_length=4, max_length=32)
-    home_lat = serializers.FloatField(required=False, allow_null=True, min_value=-90, max_value=90)
-    home_long = serializers.FloatField(required=False, allow_null=True, min_value=-180, max_value=180)
-
-    def validate_bank_name(self, value):
-        cleaned = (value or "").strip()
-        return cleaned or "Primary Bank"
-
-    def validate_account_number(self, value):
-        cleaned = (value or "").strip()
-        if not cleaned.isascii() or not cleaned.isdigit():
-            raise serializers.ValidationError("Use 4 to 32 digits for the account or card number.")
-        return cleaned
-
-    def validate_home_lat(self, value):
-        return _validate_finite_coord(value, "home_lat")
-
-    def validate_home_long(self, value):
-        return _validate_finite_coord(value, "home_long")
-
-
 class ProcessNotificationSerializer(LocationSerializer):
     amount = serializers.DecimalField(max_digits=12, decimal_places=2,
                                       min_value=Decimal("0.01"), max_value=Decimal("10000000.00"))

@@ -54,7 +54,38 @@ class MonthlySpendChart extends StatelessWidget {
         ? monthlyData.sublist(monthlyData.length - 8)
         : monthlyData;
 
-    double maxSpend = 100.0;
+    if (data.length == 1) {
+      final month = data.single;
+      return Row(
+        children: [
+          Icon(
+            Icons.calendar_month_outlined,
+            size: 18,
+            color: colors.primarySoft,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '${_formatMonthLabel(month.month)}  /  ${month.count} ${month.count == 1 ? 'payment' : 'payments'}',
+              style: TextStyle(color: colors.textSecondary, fontSize: 13),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final maxLabels =
+        ((MediaQuery.sizeOf(context).width - 132) /
+                MediaQuery.textScalerOf(context).scale(44))
+            .floor()
+            .clamp(2, 8);
+    final labelCount = data.length.clamp(2, maxLabels);
+    final visibleLabels = {
+      for (var i = 0; i < labelCount; i++)
+        (i * (data.length - 1) / (labelCount - 1)).round(),
+    };
+
+    double maxSpend = 0;
     final convertedTotals = <double>[];
     for (final m in data) {
       final displayTotal = isSourceUsd
@@ -63,7 +94,7 @@ class MonthlySpendChart extends StatelessWidget {
       convertedTotals.add(displayTotal);
       if (displayTotal > maxSpend) maxSpend = displayTotal;
     }
-    final maxY = maxSpend * 1.18;
+    final maxY = maxSpend > 0 ? maxSpend * 1.18 : 1.0;
 
     final spots = <FlSpot>[];
     for (int i = 0; i < data.length; i++) {
@@ -77,8 +108,7 @@ class MonthlySpendChart extends StatelessWidget {
     final lineGradient = LinearGradient(
       colors: [
         colors.primarySoft,
-        colors.amber,
-        colors.coral,
+        colors.isDark ? const Color(0xFFF8DEAC) : const Color(0xFFA47B37),
       ],
     );
 
@@ -158,6 +188,9 @@ class MonthlySpendChart extends StatelessWidget {
                 getTitlesWidget: (value, meta) {
                   final index = value.toInt();
                   if (value == index && index >= 0 && index < data.length) {
+                    if (!visibleLabels.contains(index)) {
+                      return const SizedBox.shrink();
+                    }
                     final monthStr = data[index].month;
                     final parts = monthStr.split('-');
                     final label = parts.length == 2 && parts[0].length >= 4
@@ -196,7 +229,8 @@ class MonthlySpendChart extends StatelessWidget {
             LineChartBarData(
               spots: spots,
               isCurved: data.length > 2,
-              curveSmoothness: 0.34,
+              curveSmoothness: 0.24,
+              preventCurveOverShooting: true,
               gradient: lineGradient,
               barWidth: 3.2,
               isStrokeCapRound: true,
@@ -221,9 +255,7 @@ class MonthlySpendChart extends StatelessWidget {
                     colors.primarySoft.withValues(
                       alpha: colors.isDark ? 0.28 : 0.22,
                     ),
-                    colors.coral.withValues(
-                      alpha: colors.isDark ? 0.08 : 0.06,
-                    ),
+                    colors.primarySoft.withValues(alpha: 0.01),
                     colors.surface.withValues(alpha: 0.0),
                   ],
                 ),
@@ -275,6 +307,9 @@ class CategorySpendBreakdown extends StatelessWidget {
 
     final topCategories = categories.take(6).toList();
     final chartCategories = topCategories.where((c) => c.total > 0).toList();
+    final remaining = categories
+        .skip(6)
+        .fold<double>(0, (total, c) => total + c.total);
 
     return Column(
       children: [
@@ -289,22 +324,29 @@ class CategorySpendBreakdown extends StatelessWidget {
                     sectionsSpace: 3,
                     centerSpaceRadius: 42,
                     startDegreeOffset: -90,
-                    sections: chartCategories.map((c) {
-                      final catColor = colors.getCategoryColor(c.category);
-                      return PieChartSectionData(
-                        value: c.total,
-                        color: catColor,
-                        radius: 22,
-                        showTitle: false,
-                      );
-                    }).toList(),
+                    sections: [
+                      for (final c in chartCategories)
+                        PieChartSectionData(
+                          value: c.total,
+                          color: colors.getCategoryColor(c.category),
+                          radius: 22,
+                          showTitle: false,
+                        ),
+                      if (remaining > 0)
+                        PieChartSectionData(
+                          value: remaining,
+                          color: colors.textMuted,
+                          radius: 22,
+                          showTitle: false,
+                        ),
+                    ],
                   ),
                 ),
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '${chartCategories.length}',
+                      '${categories.length}',
                       style: TextStyle(
                         color: colors.textPrimary,
                         fontSize: 18,
@@ -330,7 +372,7 @@ class CategorySpendBreakdown extends StatelessWidget {
         ...topCategories.map((c) {
           final progress = (c.total / maxTotal).clamp(0.04, 1.0);
           final sharePercent = sumAll > 0
-              ? ((c.total / sumAll) * 100).round().clamp(1, 100)
+              ? ((c.total / sumAll) * 100).round().clamp(0, 100)
               : 0;
           final catColor = colors.getCategoryColor(c.category);
           final catBg = colors.getCategoryBg(c.category);
@@ -383,7 +425,7 @@ class CategorySpendBreakdown extends StatelessWidget {
                           ),
                           if (sumAll > 0)
                             Text(
-                              '$sharePercent% of top spend',
+                              '$sharePercent% of spending',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -443,6 +485,24 @@ class CategorySpendBreakdown extends StatelessWidget {
             ),
           );
         }),
+        if (remaining > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                Icon(Icons.circle, color: colors.textMuted, size: 12),
+                Text(
+                  'Other categories',
+                  style: TextStyle(color: colors.textSecondary),
+                ),
+                Text(
+                  currencyProvider.format(remaining, isSourceUsd: isSourceUsd),
+                  style: TextStyle(color: colors.textPrimary),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

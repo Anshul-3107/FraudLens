@@ -31,27 +31,48 @@ void main() {
   });
 
   group('Theme System & AppColors Tests', () {
+    test('Graphite Gold actions maintain readable text contrast', () {
+      double contrast(Color a, Color b) {
+        final x = a.computeLuminance() + 0.05;
+        final y = b.computeLuminance() + 0.05;
+        return x > y ? x / y : y / x;
+      }
+
+      for (final colors in [AppColors.light, AppColors.dark]) {
+        final ink = colors.isDark ? const Color(0xFF261D10) : Colors.white;
+        expect(contrast(colors.primarySoft, ink), greaterThanOrEqualTo(4.5));
+        expect(
+          contrast(colors.primarySoft, colors.surface),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          contrast(colors.actionFill, Colors.white),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+    });
+
     test('AppColors.dark returns appropriate dark surfaces and borders', () {
       final darkColors = AppColors.dark;
 
       expect(darkColors.isDark, isTrue);
-      expect(darkColors.background, const Color(0xFF0A0A0A));
-      expect(darkColors.surface, const Color(0xFF141414));
-      expect(darkColors.tealPrimary, const Color(0xFF0D9488));
-      expect(darkColors.tealLight, const Color(0xFF2DD4BF));
+      expect(darkColors.background, const Color(0xFF111113));
+      expect(darkColors.surface, const Color(0xFF1C1C1F));
+      expect(darkColors.bronze, const Color(0xFF805D22));
+      expect(darkColors.gold, const Color(0xFFEBCB8B));
       expect(darkColors.coral, const Color(0xFFFF7D61));
-      expect(darkColors.textPrimary, const Color(0xFFFAFAFA));
+      expect(darkColors.textPrimary, const Color(0xFFFFF9ED));
     });
 
     test('AppColors.light returns crisp light surfaces and border lines', () {
       final lightColors = AppColors.light;
 
       expect(lightColors.isDark, isFalse);
-      expect(lightColors.background, const Color(0xFFFAF8F5));
+      expect(lightColors.background, const Color(0xFFF8F5EE));
       expect(lightColors.surface, Colors.white);
-      expect(lightColors.tealPrimary, const Color(0xFF0D9488));
+      expect(lightColors.bronze, const Color(0xFF805D22));
       expect(lightColors.coral, const Color(0xFFFF6B4A));
-      expect(lightColors.textPrimary, const Color(0xFF181615));
+      expect(lightColors.textPrimary, const Color(0xFF211F1C));
     });
 
     test('AppTheme creates valid ThemeData with AppColors extension', () {
@@ -159,7 +180,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         expect(tester.takeException(), isNull);
-        expect(find.text('Appearance & Theme'), findsOneWidget);
+        expect(find.text('Themes'), findsOneWidget);
         expect(find.text('System'), findsOneWidget);
         expect(find.text('Light'), findsOneWidget);
         expect(find.text('Dark'), findsOneWidget);

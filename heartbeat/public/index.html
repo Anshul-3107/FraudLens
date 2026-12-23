@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FraudLens · Heartbeat</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#322b21,transparent 62%),#111113;color:#fff9ed;font:16px system-ui,sans-serif}
+main{width:min(620px,90vw);padding:32px 0}header{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:700;letter-spacing:-1px}span{color:#ebcb8b}small{margin-left:auto;font:12px monospace;letter-spacing:2px;color:#ebcb8b}
+article{background:#1c1c1fe6;border:1px solid #484035;border-radius:26px;margin:24px 0;padding:clamp(20px,5vw,40px)}
+h1{font-size:clamp(26px,6vw,44px);letter-spacing:-1px;margin:6px 0}h1:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--pulse);box-shadow:0 0 16px var(--pulse);margin:0 16px 4px 0}
+p,dt,footer{color:#c0b9ad;font-size:14px}p{margin:0}svg{display:block}dl{display:grid;grid-template-columns:auto 1fr;margin:0;gap:16px 8px}dd{text-align:right;margin:0;font:14px monospace}footer{text-align:center}
+</style></head><body><main>
+<header><svg width="30" height="36" viewBox="0 0 30 36" aria-hidden="true"><path fill="#ebcb8b" d="M15 1L29 7V15Q29 28 15 35Q1 28 1 15V7Z"/><g stroke="#332817" stroke-width="3" fill="none"><circle cx="14" cy="15" r="5"/><path d="M18 19L22 23"/></g></svg><div>Fraud<span>Lens</span></div><small>HEARTBEAT</small></header>
+<article style="--pulse:#ebcb8b"><p>Railway backend</p><h1 aria-live="polite">Checking?</h1>
+<svg viewBox="0 0 500 92" width="100%" aria-hidden="true"><path d="M0 46H184L197 36L209 54L224 12L241 80L256 30L268 46H500" stroke="var(--pulse)" stroke-width="2" fill="none"/></svg>
+<dl><dt>Last check</dt><dd id="at">?</dd>
+<dt>HTTP status</dt><dd id="http">?</dd><dt>Duration</dt><dd id="ms">?</dd></dl></article>
+<footer>Live checks every 4 minutes while open ? <span id="timer">Connecting</span></footer>
+</main><script src="/pulse.js"></script></body></html>

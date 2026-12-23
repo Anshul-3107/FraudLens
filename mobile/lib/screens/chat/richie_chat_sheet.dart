@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/app_theme.dart';
+import '../../widgets/richie_mark.dart';
 import '../../providers/chat_provider.dart';
 
 class RichieChatSheet extends StatefulWidget {
@@ -34,21 +35,6 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
     (text: 'Summarize my spending', icon: Icons.insights_rounded),
     (text: 'Tips to keep my accounts safe', icon: Icons.shield_outlined),
   ];
-
-  Color _promptColor(AppColors colors, int index) {
-    final palette = [colors.amber, colors.rose, colors.emerald, colors.cyan];
-    return palette[index % palette.length];
-  }
-
-  Color _promptBg(AppColors colors, int index) {
-    final palette = [
-      colors.amberBg,
-      colors.roseBg,
-      colors.riskLowBg,
-      colors.cyanBg,
-    ];
-    return palette[index % palette.length];
-  }
 
   @override
   void initState() {
@@ -152,23 +138,7 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
                   ),
                   Row(
                     children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: colors.richieGradient,
-                          ),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(
-                          Icons.auto_awesome_rounded,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                      ),
+                      const RichieMark(size: 40),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -252,8 +222,8 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (context, i) {
                     final prompt = _quickPrompts[i];
-                    final chipColor = _promptColor(colors, i);
-                    final chipBg = _promptBg(colors, i);
+                    final chipColor = colors.primarySoft;
+                    final chipBg = colors.primaryBg;
                     return ActionChip(
                       avatar: Icon(prompt.icon, size: 15, color: chipColor),
                       label: Text(
@@ -362,19 +332,7 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isUser) ...[
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: colors.richieGradient),
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: const Icon(
-                Icons.auto_awesome_rounded,
-                color: Colors.white,
-                size: 14,
-              ),
-            ),
+            const RichieMark(size: 28),
             const SizedBox(width: 8),
           ],
           Flexible(
@@ -411,19 +369,7 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(colors: colors.richieGradient),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: const Icon(
-              Icons.auto_awesome_rounded,
-              color: Colors.white,
-              size: 14,
-            ),
-          ),
+          const RichieMark(size: 28),
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -439,7 +385,7 @@ class _RichieChatSheetState extends State<RichieChatSheet> {
                   height: 13,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: colors.coral,
+                    color: colors.primarySoft,
                   ),
                 ),
                 const SizedBox(width: 8),

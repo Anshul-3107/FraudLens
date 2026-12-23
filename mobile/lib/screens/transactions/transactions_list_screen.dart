@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/app_theme.dart';
+import '../../widgets/home_button.dart';
 import '../../models/transaction.dart';
 import '../../providers/card_provider.dart';
 import '../../providers/currency_provider.dart';
@@ -17,7 +18,8 @@ import 'create_transaction_screen.dart';
 import 'transaction_detail_screen.dart';
 
 class TransactionsListScreen extends StatefulWidget {
-  const TransactionsListScreen({super.key});
+  final VoidCallback? onHome;
+  const TransactionsListScreen({super.key, this.onHome});
 
   @override
   State<TransactionsListScreen> createState() => _TransactionsListScreenState();
@@ -314,8 +316,12 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
-        title: const Text('Activity'),
+        leading: widget.onHome == null ? null : const BackButton(),
+        titleSpacing: widget.onHome == null ? null : 0,
+        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Activity')),
         actions: [
+          if (widget.onHome != null)
+            FraudLensHomeButton(onPressed: widget.onHome!),
           IconButton(
             icon: Badge(
               isLabelVisible: txnProvider.hasActiveFilters,
@@ -417,7 +423,7 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                           _FilterPill(
                             label: 'All',
                             selected: !txnProvider.hasActiveFilters,
-                            selectedColor: colors.tealPrimary,
+                            selectedColor: colors.bronze,
                             onTap: () {
                               _searchController.clear();
                               txnProvider.resetFilters();
@@ -509,10 +515,12 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                 : txnProvider.transactions.isEmpty
                 ? EmptyStateView(
                     icon: Icons.receipt_long_outlined,
-                    title: 'No Activity Yet',
+                    title: txnProvider.hasActiveFilters
+                        ? 'No matching payments'
+                        : 'Your payment history',
                     message: txnProvider.hasActiveFilters
                         ? 'No transactions match these filters.'
-                        : 'Payments detected from SMS, UPI, or manual checks appear here.',
+                        : 'Start with a manual check. Payments captured from UPI and bank SMS will appear here too.',
                     actionLabel: txnProvider.hasActiveFilters
                         ? 'Clear filters'
                         : 'Check a transaction',
@@ -540,8 +548,7 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                         child: ListView.builder(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-                          itemCount:
-                              grouped.length + (totalPages > 1 ? 1 : 0),
+                          itemCount: grouped.length + (totalPages > 1 ? 1 : 0),
                           itemBuilder: (context, index) {
                             if (index == grouped.length) {
                               return Padding(
@@ -710,7 +717,7 @@ class _FilterPill extends StatelessWidget {
     final activeBg = selectedColor ?? colors.textPrimary;
     final activeFg = (selectedColor != null || !colors.isDark)
         ? Colors.white
-        : const Color(0xFF0F0F11);
+        : const Color(0xFF171719);
 
     return Material(
       color: selected ? activeBg : colors.surface,

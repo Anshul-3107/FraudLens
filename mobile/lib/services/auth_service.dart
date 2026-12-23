@@ -113,23 +113,6 @@ class AuthService {
     return authResp;
   }
 
-  Future<Map<String, dynamic>> linkBankAccount({
-    required String bankName,
-    required String accountNumber,
-    double? homeLat,
-    double? homeLong,
-  }) async {
-    final body = <String, dynamic>{
-      'bank_name': bankName.trim(),
-      'account_number': accountNumber.trim(),
-    };
-    if (homeLat != null) body['home_lat'] = homeLat;
-    if (homeLong != null) body['home_long'] = homeLong;
-
-    final response = await _client.post(ApiConfig.linkBankUrl, body: body);
-    return response as Map<String, dynamic>;
-  }
-
   Future<UserMe> getMe() async {
     final response = await _client.get(ApiConfig.meUrl);
     final user = UserMe.fromJson(response as Map<String, dynamic>);

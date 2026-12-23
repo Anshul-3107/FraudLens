@@ -20,7 +20,6 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final ImagePicker _picker = ImagePicker();
   bool _isAvatarUploading = false;
-  bool _showRegionOptions = false;
   bool? _notifGranted;
   bool? _smsGranted;
 
@@ -150,8 +149,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ListTile(
                 leading: _buildIconBadge(
                   icon: Icons.camera_alt_outlined,
-                  iconColor: colors.coral,
-                  bgColor: colors.coralBg,
+                  iconColor: colors.primarySoft,
+                  bgColor: colors.primaryBg,
                 ),
                 title: Text(
                   'Take a photo',
@@ -184,23 +183,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildIconBadge({
-    required IconData icon,
-    required Color iconColor,
-    required Color bgColor,
-    double size = 36,
-  }) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: Icon(icon, size: size * 0.52, color: iconColor),
     );
   }
 
@@ -265,19 +247,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final colors = AppColors.of(context);
     final authProvider = context.watch<AuthProvider>();
     final themeProvider = context.watch<ThemeProvider>();
-    final currencyProvider = context.watch<CurrencyProvider>();
     final user = authProvider.user;
 
     final isEffectiveDark = themeProvider.isEffectiveDark(context);
     final hasAvatar =
         user?.avatarUrl != null && user!.avatarUrl!.trim().isNotEmpty;
-    final activeRegion = currencyProvider.activeRegionInfo;
-    final activeCurr = currencyProvider.activeCurrencyInfo;
-
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(title: const Text('Account & Settings')),
-      body: Center(
+      body: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: SingleChildScrollView(
@@ -285,164 +264,188 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Warm Gradient Profile Identity Header
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 22,
-                    horizontal: 18,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: colors.safeHeroGradient,
+                Material(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(22),
+                  clipBehavior: Clip.antiAlias,
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: colors.safeHeroGradient),
                     ),
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.tealPrimary.withValues(alpha: 0.25),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const _AccountSettingsScreen(),
+                        ),
                       ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      GestureDetector(
-                        onTap: _isAvatarUploading
-                            ? null
-                            : () => _showAvatarOptionsSheet(colors, hasAvatar),
-                        child: Stack(
-                          alignment: Alignment.bottomRight,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 20,
+                        ),
+                        child: Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  colors: colors.richieGradient,
-                                ),
-                              ),
-                              child: Container(
-                                width: 76,
-                                height: 76,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: colors.surface,
-                                ),
-                                child: ClipOval(
-                                  child: _isAvatarUploading
-                                      ? Center(
-                                          child: SizedBox(
-                                            width: 24,
-                                            height: 24,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2.2,
-                                              color: colors.primarySoft,
-                                            ),
-                                          ),
-                                        )
-                                      : hasAvatar
-                                      ? Image.network(
-                                          user.avatarUrl!,
-                                          headers: ApiClient.instance.authHeaders,
-                                          width: 76,
-                                          height: 76,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, _, _) => Center(
-                                            child: Text(
-                                              user.username.isNotEmpty
-                                                  ? user.username
-                                                        .substring(0, 1)
-                                                        .toUpperCase()
-                                                  : 'U',
-                                              style: TextStyle(
-                                                color: colors.textPrimary,
-                                                fontSize: 28,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                          ),
-                                        )
-                                      : Center(
-                                          child: Text(
-                                            (user?.username.isNotEmpty == true)
-                                                ? user!.username
-                                                      .substring(0, 1)
-                                                      .toUpperCase()
-                                                : 'U',
-                                            style: TextStyle(
-                                              color: colors.coral,
-                                              fontSize: 28,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
+                            Tooltip(
+                              message: 'Change profile photo',
+                              child: GestureDetector(
+                                onTap: _isAvatarUploading
+                                    ? null
+                                    : () => _showAvatarOptionsSheet(
+                                        colors,
+                                        hasAvatar,
+                                      ),
+                                child: Stack(
+                                  alignment: Alignment.bottomRight,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(3),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: LinearGradient(
+                                          colors: colors.richieGradient,
                                         ),
+                                      ),
+                                      child: Container(
+                                        width: 60,
+                                        height: 60,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: colors.surface,
+                                        ),
+                                        child: ClipOval(
+                                          child: _isAvatarUploading
+                                              ? Center(
+                                                  child: SizedBox(
+                                                    width: 24,
+                                                    height: 24,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                          strokeWidth: 2.2,
+                                                          color: colors
+                                                              .primarySoft,
+                                                        ),
+                                                  ),
+                                                )
+                                              : hasAvatar
+                                              ? Image.network(
+                                                  user.avatarUrl!,
+                                                  headers: ApiClient
+                                                      .instance
+                                                      .authHeaders,
+                                                  width: 60,
+                                                  height: 60,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, _, _) =>
+                                                      Center(
+                                                        child: Text(
+                                                          user
+                                                                  .username
+                                                                  .isNotEmpty
+                                                              ? user.username
+                                                                    .substring(
+                                                                      0,
+                                                                      1,
+                                                                    )
+                                                                    .toUpperCase()
+                                                              : 'U',
+                                                          style: TextStyle(
+                                                            color: colors
+                                                                .textPrimary,
+                                                            fontSize: 28,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                )
+                                              : Center(
+                                                  child: Text(
+                                                    (user
+                                                                ?.username
+                                                                .isNotEmpty ==
+                                                            true)
+                                                        ? user!.username
+                                                              .substring(0, 1)
+                                                              .toUpperCase()
+                                                        : 'U',
+                                                    style: TextStyle(
+                                                      color: colors.primarySoft,
+                                                      fontSize: 28,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                ),
+                                        ),
+                                      ),
+                                    ),
+                                    Container(
+                                      width: 28,
+                                      height: 28,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        shape: BoxShape.circle,
+                                        boxShadow: colors.cardShadow,
+                                      ),
+                                      child: Icon(
+                                        Icons.camera_alt_rounded,
+                                        size: 14,
+                                        color: colors.bronze,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
-                            Container(
-                              width: 28,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: colors.cardShadow,
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    user?.username ?? 'Account',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  if (user != null && user.email.isNotEmpty)
+                                    Text(
+                                      user.email,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    'Manage account',
+                                    style: TextStyle(
+                                      color: Color(0xFFFFE4AB),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              child: Icon(
-                                Icons.camera_alt_rounded,
-                                size: 14,
-                                color: colors.tealPrimary,
-                              ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              color: Colors.white,
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        user?.username ?? 'Account',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      if (user != null && user.email.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          user.email,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.88),
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Text(
-                          'Tap photo to change',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-
                 const SizedBox(height: 14),
 
-                // Appearance & Theme (Defaults to System / Device Theme)
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -459,8 +462,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           _buildIconBadge(
                             icon: Icons.palette_outlined,
-                            iconColor: colors.coral,
-                            bgColor: colors.coralBg,
+                            iconColor: colors.primarySoft,
+                            bgColor: colors.primaryBg,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -468,7 +471,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Appearance & Theme',
+                                  'Themes',
                                   style: TextStyle(
                                     color: colors.textPrimary,
                                     fontSize: 15,
@@ -478,11 +481,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   themeProvider.themeMode == ThemeMode.system
-                                      ? 'Following device setting (currently ${isEffectiveDark ? "Dark" : "Light"}). '
-                                      : themeProvider.themeMode ==
-                                            ThemeMode.dark
-                                      ? 'Always dark.'
-                                      : 'Always light.',
+                                      ? 'Device setting · ${isEffectiveDark ? "Dark" : "Light"}'
+                                      : isEffectiveDark
+                                      ? 'Dark mode'
+                                      : 'Light mode',
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     color: colors.textMuted,
@@ -530,7 +532,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           themeProvider.setThemeMode(newSelection.first);
                         },
                         style: ButtonStyle(
-                          visualDensity: VisualDensity.compact,
                           padding: WidgetStateProperty.all(
                             const EdgeInsets.symmetric(horizontal: 6),
                           ),
@@ -540,7 +541,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                       ),
                     ],
@@ -549,6 +549,106 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 const SizedBox(height: 14),
 
+                // Device Monitoring Permissions
+                Container(
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: colors.border),
+                    boxShadow: colors.cardShadow,
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                          child: Text(
+                            'Payment Detection',
+                            style: TextStyle(
+                              color: colors.textPrimary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        _buildPermissionTile(
+                          colors: colors,
+                          icon: Icons.notifications_none_rounded,
+                          iconColor: colors.primarySoft,
+                          iconBg: colors.primaryBg,
+                          title: 'UPI Notification Access',
+                          subtitle: 'Detect Google Pay, PhonePe & Paytm alerts',
+                          granted: _notifGranted,
+                          onTap: () async {
+                            await NotificationListenerService.instance
+                                .requestPermission();
+                            _loadPermissions();
+                          },
+                        ),
+                        Divider(
+                          height: 1,
+                          indent: 68,
+                          color: colors.borderSubtle,
+                        ),
+                        _buildPermissionTile(
+                          colors: colors,
+                          icon: Icons.sms_outlined,
+                          iconColor: colors.primarySoft,
+                          iconBg: colors.primaryBg,
+                          title: 'Bank SMS Access',
+                          subtitle: 'Read debit & credit transaction alerts',
+                          granted: _smsGranted,
+                          onTap: () async {
+                            await NotificationListenerService.instance
+                                .requestSmsPermission();
+                            _loadPermissions();
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountSettingsScreen extends StatefulWidget {
+  const _AccountSettingsScreen();
+  @override
+  State<_AccountSettingsScreen> createState() => _AccountSettingsScreenState();
+}
+
+class _AccountSettingsScreenState extends State<_AccountSettingsScreen> {
+  bool _showRegionOptions = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final currencyProvider = context.watch<CurrencyProvider>();
+    final activeRegion = currencyProvider.activeRegionInfo;
+    final activeCurr = currencyProvider.activeCurrencyInfo;
+
+    return Scaffold(
+      backgroundColor: colors.background,
+      appBar: AppBar(title: const Text('Manage account')),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 // Currency & Region Settings
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -565,8 +665,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           _buildIconBadge(
                             icon: Icons.currency_exchange_rounded,
-                            iconColor: colors.cyan,
-                            bgColor: colors.cyanBg,
+                            iconColor: colors.primarySoft,
+                            bgColor: colors.primaryBg,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -698,72 +798,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 const SizedBox(height: 14),
 
-                // Device Monitoring Permissions
-                Container(
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: colors.border),
-                    boxShadow: colors.cardShadow,
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(20),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-                          child: Text(
-                            'Payment Detection',
-                            style: TextStyle(
-                              color: colors.textPrimary,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        _buildPermissionTile(
-                          colors: colors,
-                          icon: Icons.notifications_none_rounded,
-                          iconColor: colors.violet,
-                          iconBg: colors.violetBg,
-                          title: 'UPI Notification Access',
-                          subtitle: 'Detect Google Pay, PhonePe & Paytm alerts',
-                          granted: _notifGranted,
-                          onTap: () async {
-                            await NotificationListenerService.instance
-                                .requestPermission();
-                            _loadPermissions();
-                          },
-                        ),
-                        Divider(
-                          height: 1,
-                          indent: 68,
-                          color: colors.borderSubtle,
-                        ),
-                        _buildPermissionTile(
-                          colors: colors,
-                          icon: Icons.sms_outlined,
-                          iconColor: colors.amber,
-                          iconBg: colors.amberBg,
-                          title: 'Bank SMS Access',
-                          subtitle: 'Read debit & credit transaction alerts',
-                          granted: _smsGranted,
-                          onTap: () async {
-                            await NotificationListenerService.instance
-                                .requestSmsPermission();
-                            _loadPermissions();
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
                 // Account Security
                 Container(
                   decoration: BoxDecoration(
@@ -781,8 +815,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ListTile(
                           leading: _buildIconBadge(
                             icon: Icons.lock_reset_rounded,
-                            iconColor: colors.indigo,
-                            bgColor: colors.indigoBg,
+                            iconColor: colors.primarySoft,
+                            bgColor: colors.primaryBg,
                           ),
                           title: const Text(
                             'Change Password',
@@ -792,7 +826,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                           subtitle: const Text(
-                            'Update password and rotate active token',
+                            'Choose a new password',
                             style: TextStyle(fontSize: 12),
                           ),
                           trailing: const Icon(
@@ -976,8 +1010,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       final confirm = confirmCtrl.text;
                       if (cur.isEmpty || next.length < 8) {
                         setDialogState(
-                          () => errorMsg =
-                              'Enter your current password and at least 8 characters.',
+                          () => errorMsg = 'Enter your current password and at least 8 characters.',
                         );
                         return;
                       }
@@ -1117,4 +1150,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
       Navigator.popUntil(context, (route) => route.isFirst);
     }
   }
+}
+
+Widget _buildIconBadge({
+  required IconData icon,
+  required Color iconColor,
+  required Color bgColor,
+  double size = 36,
+}) {
+  return Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(11),
+    ),
+    child: Icon(icon, size: size * 0.52, color: iconColor),
+  );
 }

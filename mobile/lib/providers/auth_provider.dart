@@ -153,35 +153,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> linkBankAccount({
-    required String bankName,
-    required String accountNumber,
-    double? homeLat,
-    double? homeLong,
-  }) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      await _authService.linkBankAccount(
-        bankName: bankName,
-        accountNumber: accountNumber,
-        homeLat: homeLat,
-        homeLong: homeLong,
-      );
-      // Refresh user profile after linking card
-      await refreshProfile();
-      _isLoading = false;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    }
-  }
 
   Future<void> refreshProfile() async {
     try {

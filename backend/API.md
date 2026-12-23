@@ -56,7 +56,6 @@ specified. Replace `{id}` with a record ID visible to the caller.
 | DELETE | `auth/me/` | Permanently deletes the account. Send password for password-based accounts. |
 | POST | `auth/change-password/` | Send current_password and new_password. Save the returned token. |
 | GET, POST, DELETE | `auth/avatar/` | Read image bytes, upload multipart field avatar or remove the image. PNG, JPEG, WebP or GIF up to 10 MiB and 8192 pixels per side. |
-| POST | `accounts/link-bank/` | Send account_number as 4–32 digits, optional bank_name and paired home_lat and home_long. Returns 201 with the card. |
 | POST | `chat/richie/` | Send message up to 1,000 characters and optional history of up to 12 sender/text objects. Returns reply, sender and timestamp. |
 
 ### Payments and investigations

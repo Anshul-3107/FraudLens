@@ -14,7 +14,7 @@ import 'providers/theme_provider.dart';
 import 'providers/transaction_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/navigation/app_shell.dart';
-import 'widgets/loading_indicator.dart';
+import 'widgets/launch_splash.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -53,15 +53,12 @@ class FraudLensApp extends StatelessWidget {
       themeMode: themeProvider.themeMode,
       home: Consumer<AuthProvider>(
         builder: (context, authProvider, _) {
-          if (authProvider.isInitializing) {
-            return const Scaffold(
-              body: FintechLoadingIndicator(label: 'Initializing FraudLens...'),
-            );
-          }
-          if (authProvider.isAuthenticated) {
-            return const AppShell();
-          }
-          return const LoginScreen();
+          return LaunchSplash(
+            ready: !authProvider.isInitializing,
+            child: authProvider.isAuthenticated
+                ? const AppShell()
+                : const LoginScreen(),
+          );
         },
       ),
     );

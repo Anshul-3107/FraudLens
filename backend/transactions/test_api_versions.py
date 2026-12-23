@@ -21,7 +21,7 @@ class ApiVersionTests(APITestCase):
     def test_route_compatibility(self):
         paths = (
             "", "health/", "auth/register/", "auth/login/", "auth/logout/", "auth/me/",
-            "auth/change-password/", "auth/avatar/", "accounts/link-bank/", "summary/",
+            "auth/change-password/", "auth/avatar/", "summary/",
             "exchange-rates/", "chat/richie/", "cards/", "cards/1/", "cards/1/behavior_profile/",
             "transactions/", "transactions/1/", "transactions/process_notification/",
             "alerts/", "alerts/1/", "alerts/1/investigate/", "investigations/", "investigations/1/",

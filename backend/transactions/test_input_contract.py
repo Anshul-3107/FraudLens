@@ -36,8 +36,6 @@ class InputContractTests(APITestCase):
             ("transactions", dict(payment, card=2**63), "card"),
             ("transactions", dict(payment, merch_lat=0), "merch_long"),
             ("transactions/process_notification", {"amount": "10", "merch_long": 0}, "merch_lat"),
-            ("accounts/link-bank", {"account_number": "1234", "home_lat": 1}, "home_long"),
-            ("accounts/link-bank", {"account_number": "abcd"}, "account_number"),
         ):
             with self.subTest(path=path, field=field):
                 response = self.client.post(f"/api/{path}/", payload, format="json")

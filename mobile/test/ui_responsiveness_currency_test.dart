@@ -333,15 +333,15 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.text('2 payments need review'), findsOneWidget);
-        expect(find.byType(FloatingActionButton), findsOneWidget);
-        expect(find.text('Ask Richie'), findsOneWidget);
+        expect(find.byTooltip('Ask Richie').hitTestable(), findsOneWidget);
+        expect(find.byTooltip('Ask Richie'), findsOneWidget);
         // Should show exact ₹1,500.00 (NOT 1500 * 86.50 = ₹1,29,750.00)
         expect(find.text('₹1,500.00'), findsOneWidget);
       },
     );
 
     testWidgets(
-      'Home screen shows Protection Active when openAlerts == 0 and keeps global Ask Richie FAB without overflow on 320px',
+      'Home screen shows No open alerts when openAlerts == 0 and keeps global Ask Richie action without overflow on 320px',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         await tester.binding.setSurfaceSize(const Size(320, 640));
@@ -376,26 +376,66 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         expect(tester.takeException(), isNull);
-        expect(find.text('Protection Active'), findsOneWidget);
+        expect(find.text('No open alerts'), findsOneWidget);
         expect(find.text('Link Bank'), findsNothing);
-        expect(find.byType(FloatingActionButton), findsOneWidget);
-        expect(find.text('Ask Richie'), findsOneWidget);
+        expect(find.byTooltip('Ask Richie').hitTestable(), findsOneWidget);
+        expect(find.byTooltip('Ask Richie'), findsOneWidget);
         expect(find.text('₹420.00'), findsOneWidget);
 
-        // Verify Ask Richie FAB remains accessible across all 3 tabs
+        // Verify Ask Richie action remains accessible across all 3 tabs
         expect(find.text('Accounts'), findsNothing);
-        await tester.tap(find.text('Activity').last);
+        await tester.tap(find.text('PAYMENT REVIEW'));
         await tester.pumpAndSettle();
-        expect(find.byType(FloatingActionButton), findsOneWidget);
+        expect(find.byTooltip('Ask Richie').hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
 
+        await tester.tap(find.byTooltip('Home'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Alerts').last);
         await tester.pumpAndSettle();
-        expect(find.byType(FloatingActionButton), findsOneWidget);
+        expect(find.byTooltip('Ask Richie').hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
   });
+
+  testWidgets(
+    'Empty dashboard guides first use and Richie opens from the floating button',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'fraudlens_hide_autocapture_banner': true,
+      });
+      const size = Size(320, 640);
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final empty = SummaryModel(
+        totalSpend: 0,
+        transactionCount: 0,
+        alertsByStatus: AlertsByStatus(open: 0, inReview: 0, resolved: 0),
+        byCategory: [],
+        monthly: [],
+      );
+      await tester.pumpWidget(
+        createTestAppWithProviders(
+          size: size,
+          textScale: 1.3,
+          summaryService: _MockSummaryService(empty),
+          child: const AppShell(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('No payments yet'), findsOneWidget);
+      expect(find.textContaining('Converted from'), findsNothing);
+      expect(find.text('Top categories'), findsNothing);
+      expect(find.text('Link an account'), findsNothing);
+      expect(find.byType(FloatingActionButton), findsOneWidget);
+      await tester.tap(find.byTooltip('Ask Richie'));
+      await tester.pumpAndSettle();
+      expect(find.byType(RichieChatSheet), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   group('Part 3: Activity Screen Responsiveness & Unobstructed Pagination', () {
     setUp(() {
@@ -559,7 +599,7 @@ void main() {
     );
 
     testWidgets(
-      'Accounts screen renders linked cards and action Wrap without overflow on 320px width',
+      'Accounts screen renders saved accounts and action Wrap without overflow on 320px width',
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(320, 640));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -707,7 +747,7 @@ void main() {
     );
 
     testWidgets(
-      'Light mode AppShell renders all 3 tabs and global Richie FAB cleanly on 320px width',
+      'Light mode AppShell renders all 3 tabs and global Richie action cleanly on 320px width',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         await tester.binding.setSurfaceSize(const Size(320, 640));
@@ -724,14 +764,19 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         expect(tester.takeException(), isNull);
-        expect(find.byType(FloatingActionButton), findsOneWidget);
+        expect(find.byTooltip('Ask Richie').hitTestable(), findsOneWidget);
         expect(find.text('Accounts'), findsNothing);
 
-        for (final label in ['Activity', 'Alerts', 'Home']) {
-          await tester.tap(find.text(label).last);
+        for (final target in [
+          find.text('PAYMENT REVIEW'),
+          find.byTooltip('Home'),
+          find.text('Review'),
+          find.byTooltip('Home'),
+        ]) {
+          await tester.tap(target);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(find.byType(FloatingActionButton), findsOneWidget);
+          expect(find.byTooltip('Ask Richie').hitTestable(), findsOneWidget);
         }
       },
     );

@@ -89,19 +89,7 @@ class SecurityFixesRegressionTests(TestCase):
         # Clean up stored file after test
         self.client_a.delete("/api/auth/avatar/")
 
-    def test_link_bank_and_process_notification_reject_invalid_coordinates(self):
-        bad_bank = self.client_a.post(
-            "/api/accounts/link-bank/",
-            {
-                "bank_name": "HDFC Bank",
-                "account_number": "12345678",
-                "home_lat": 999.0,
-                "home_long": 72.8,
-            },
-            format="json",
-        )
-        self.assertEqual(bad_bank.status_code, status.HTTP_400_BAD_REQUEST)
-
+    def test_process_notification_rejects_invalid_coordinates(self):
         bad_notif = self.client_a.post(
             "/api/transactions/process_notification/",
             {

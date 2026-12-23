@@ -221,6 +221,8 @@ void main() {
   testWidgets(
     'ProfileScreen exposes Change Password and Delete Account actions',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 960));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       SharedPreferences.setMockInitialValues({});
       final fakeAuth = _FakeAuthService();
       final authProvider = AuthProvider(authService: fakeAuth);
@@ -235,7 +237,7 @@ void main() {
           child: MaterialApp(
             theme: AppTheme.darkTheme,
             home: const MediaQuery(
-              data: MediaQueryData(size: Size(320, 640)),
+              data: MediaQueryData(size: Size(320, 960)),
               child: ProfileScreen(),
             ),
           ),
@@ -243,6 +245,22 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(
+        tester.getTopLeft(find.byType(SingleChildScrollView).first).dy,
+        tester.getBottomLeft(find.byType(AppBar)).dy,
+      );
+      expect(find.text('Themes'), findsOneWidget);
+      expect(find.text('Currency & Region'), findsNothing);
+      expect(find.text('Delete Account'), findsNothing);
+      expect(find.text('Sign Out'), findsNothing);
+      await tester.tap(find.text('Manage account'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.byType(SingleChildScrollView).first).dy,
+        tester.getBottomLeft(find.byType(AppBar)).dy,
+      );
+      expect(find.text('Currency & Region'), findsOneWidget);
+      expect(find.text('Sign Out'), findsOneWidget);
       expect(find.text('Change Password'), findsOneWidget);
       expect(find.text('Delete Account'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -271,6 +289,16 @@ void main() {
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Sign Out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign Out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Themes'), findsOneWidget);
     },
   );
 
@@ -337,6 +365,8 @@ void main() {
       expect(find.text('Bank SMS'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
+      await tester.ensureVisible(find.byTooltip('Dismiss'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Dismiss'));
       await tester.pumpAndSettle();
 

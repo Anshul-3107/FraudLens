@@ -4,7 +4,7 @@ from rest_framework.routers import DefaultRouter
 
 from .views import (
     AlertViewSet, AvatarUploadView, CardViewSet, ChangePasswordView,
-    ExchangeRatesView, InvestigationViewSet, LinkBankAccountView, LoginView,
+    ExchangeRatesView, InvestigationViewSet, LoginView,
     LogoutView, MeView, RegisterView, RichieChatView, SummaryView,
     TransactionViewSet,
 )
@@ -22,7 +22,6 @@ urlpatterns = [
     path("auth/me/", MeView.as_view()),
     path("auth/change-password/", ChangePasswordView.as_view()),
     path("auth/avatar/", AvatarUploadView.as_view(), name="avatar"),
-    path("accounts/link-bank/", LinkBankAccountView.as_view()),
     path("summary/", SummaryView.as_view()),
     path("exchange-rates/", ExchangeRatesView.as_view(), name="exchange-rates"),
     path("chat/richie/", RichieChatView.as_view()),
