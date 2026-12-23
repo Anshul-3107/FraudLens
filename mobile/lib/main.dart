@@ -13,6 +13,7 @@ import 'providers/investigation_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/transaction_provider.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/profile/privacy_screen.dart';
 import 'screens/navigation/app_shell.dart';
 import 'widgets/launch_splash.dart';
 
@@ -55,8 +56,11 @@ class FraudLensApp extends StatelessWidget {
         builder: (context, authProvider, _) {
           return LaunchSplash(
             ready: !authProvider.isInitializing,
-            child: authProvider.isAuthenticated
-                ? const AppShell()
+            child: authProvider.isAuthenticated && authProvider.user != null
+                ? FirstLoginGate(
+                    userId: authProvider.user!.id,
+                    child: const AppShell(),
+                  )
                 : const LoginScreen(),
           );
         },

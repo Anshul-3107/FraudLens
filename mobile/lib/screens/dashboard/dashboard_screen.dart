@@ -208,8 +208,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     final needsReview = (summary?.alertsByStatus.open ?? 0) > 0;
     final ink = colors.primarySoft;
 
-    final userInitial = (user?.username.isNotEmpty == true)
-        ? user!.username.characters.first.toUpperCase()
+    final userInitial = (user?.visibleName.isNotEmpty == true)
+        ? user!.visibleName.characters.first.toUpperCase()
         : 'U';
 
     return Scaffold(
@@ -220,8 +220,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
         titleSpacing: 0,
         title: Text(
-          user?.username.isNotEmpty == true
-              ? 'Hi, ${user!.username}'
+          user?.visibleName.isNotEmpty == true
+              ? 'Hi, ${user!.visibleName}'
               : 'FraudLens',
           overflow: TextOverflow.ellipsis,
           maxLines: 1,

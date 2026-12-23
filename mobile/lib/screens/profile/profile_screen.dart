@@ -8,7 +8,7 @@ import '../../providers/currency_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/api_client.dart';
 import '../../services/currency_service.dart';
-import '../../services/notification_listener_service.dart';
+import 'privacy_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -20,29 +20,13 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final ImagePicker _picker = ImagePicker();
   bool _isAvatarUploading = false;
-  bool? _notifGranted;
-  bool? _smsGranted;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AuthProvider>().refreshProfile();
-      _loadPermissions();
     });
-  }
-
-  Future<void> _loadPermissions() async {
-    final notif = await NotificationListenerService.instance
-        .isPermissionGranted();
-    final sms = await NotificationListenerService.instance
-        .isSmsPermissionGranted();
-    if (mounted) {
-      setState(() {
-        _notifGranted = notif;
-        _smsGranted = sms;
-      });
-    }
   }
 
   Future<void> _pickAndUploadImage(ImageSource source) async {
@@ -186,62 +170,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildPermissionTile({
-    required AppColors colors,
-    required IconData icon,
-    required Color iconColor,
-    required Color iconBg,
-    required String title,
-    required String subtitle,
-    required bool? granted,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: _buildIconBadge(
-        icon: icon,
-        iconColor: iconColor,
-        bgColor: iconBg,
-      ),
-      title: Text(
-        title,
-        style: TextStyle(
-          color: colors.textPrimary,
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      subtitle: Text(
-        subtitle,
-        style: TextStyle(color: colors.textMuted, fontSize: 12),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (granted != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: granted ? colors.riskLowBg : colors.surfaceMuted,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                granted ? 'On' : 'Off',
-                style: TextStyle(
-                  color: granted ? colors.emerald : colors.textMuted,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          const SizedBox(width: 4),
-          Icon(Icons.chevron_right_rounded, size: 18, color: colors.textMuted),
-        ],
-      ),
-      onTap: onTap,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -339,13 +267,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                       Center(
                                                         child: Text(
                                                           user
-                                                                  .username
+                                                                  .visibleName
                                                                   .isNotEmpty
-                                                              ? user.username
-                                                                    .substring(
-                                                                      0,
-                                                                      1,
-                                                                    )
+                                                              ? user
+                                                                    .visibleName
+                                                                    .characters
+                                                                    .first
                                                                     .toUpperCase()
                                                               : 'U',
                                                           style: TextStyle(
@@ -361,11 +288,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               : Center(
                                                   child: Text(
                                                     (user
-                                                                ?.username
+                                                                ?.visibleName
                                                                 .isNotEmpty ==
                                                             true)
-                                                        ? user!.username
-                                                              .substring(0, 1)
+                                                        ? user!
+                                                              .visibleName
+                                                              .characters
+                                                              .first
                                                               .toUpperCase()
                                                         : 'U',
                                                     style: TextStyle(
@@ -403,7 +332,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    user?.username ?? 'Account',
+                                    user?.visibleName ?? 'Account',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -549,69 +478,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 const SizedBox(height: 14),
 
-                // Device Monitoring Permissions
-                Container(
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: colors.border),
-                    boxShadow: colors.cardShadow,
+                for (final entry in const [
+                  (
+                    Icons.privacy_tip_outlined,
+                    'Privacy',
+                    PaymentDetectionScreen(),
                   ),
-                  child: Material(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(20),
+                  (
+                    Icons.policy_outlined,
+                    'Privacy Policy',
+                    PrivacyPolicyScreen(),
+                  ),
+                ])
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    color: colors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(color: colors.border),
+                    ),
                     clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-                          child: Text(
-                            'Payment Detection',
-                            style: TextStyle(
-                              color: colors.textPrimary,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
+                      leading: _buildIconBadge(
+                        icon: entry.$1,
+                        iconColor: colors.primarySoft,
+                        bgColor: colors.primaryBg,
+                      ),
+                      title: Text(
+                        entry.$2,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
                         ),
-                        _buildPermissionTile(
-                          colors: colors,
-                          icon: Icons.notifications_none_rounded,
-                          iconColor: colors.primarySoft,
-                          iconBg: colors.primaryBg,
-                          title: 'UPI Notification Access',
-                          subtitle: 'Detect Google Pay, PhonePe & Paytm alerts',
-                          granted: _notifGranted,
-                          onTap: () async {
-                            await NotificationListenerService.instance
-                                .requestPermission();
-                            _loadPermissions();
-                          },
-                        ),
-                        Divider(
-                          height: 1,
-                          indent: 68,
-                          color: colors.borderSubtle,
-                        ),
-                        _buildPermissionTile(
-                          colors: colors,
-                          icon: Icons.sms_outlined,
-                          iconColor: colors.primarySoft,
-                          iconBg: colors.primaryBg,
-                          title: 'Bank SMS Access',
-                          subtitle: 'Read debit & credit transaction alerts',
-                          granted: _smsGranted,
-                          onTap: () async {
-                            await NotificationListenerService.instance
-                                .requestSmsPermission();
-                            _loadPermissions();
-                          },
-                        ),
-                      ],
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(
+                        context,
+                      ).push(MaterialPageRoute<void>(builder: (_) => entry.$3)),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -634,6 +543,7 @@ class _AccountSettingsScreenState extends State<_AccountSettingsScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final currencyProvider = context.watch<CurrencyProvider>();
+    final user = context.watch<AuthProvider>().user;
     final activeRegion = currencyProvider.activeRegionInfo;
     final activeCurr = currencyProvider.activeCurrencyInfo;
 
@@ -649,6 +559,41 @@ class _AccountSettingsScreenState extends State<_AccountSettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Card(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  color: colors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(color: colors.border),
+                  ),
+                  child: ListTile(
+                    leading: _buildIconBadge(
+                      icon: Icons.person_outline_rounded,
+                      iconColor: colors.primarySoft,
+                      bgColor: colors.primaryBg,
+                    ),
+                    title: const Text(
+                      'Display Name',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      user?.visibleName ?? 'Use username',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: const Icon(Icons.edit_outlined),
+                    onTap: user == null
+                        ? null
+                        : () => showDialog<void>(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (_) => _DisplayNameDialog(
+                              initial: user.displayName,
+                              username: user.username,
+                            ),
+                          ),
+                  ),
+                ),
                 // Currency & Region Settings
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -1166,5 +1111,93 @@ Widget _buildIconBadge({
       borderRadius: BorderRadius.circular(11),
     ),
     child: Icon(icon, size: size * 0.52, color: iconColor),
+  );
+}
+
+class _DisplayNameDialog extends StatefulWidget {
+  const _DisplayNameDialog({required this.initial, required this.username});
+  final String initial;
+  final String username;
+  @override
+  State<_DisplayNameDialog> createState() => _DisplayNameDialogState();
+}
+
+class _DisplayNameDialogState extends State<_DisplayNameDialog> {
+  late final controller = TextEditingController(text: widget.initial);
+  bool saving = false;
+  String? error;
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> save() async {
+    if (saving) return;
+    final name = controller.text.trim();
+    if (name.runes.length > 40) {
+      setState(() => error = 'Use 40 characters or fewer.');
+      return;
+    }
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    try {
+      await context.read<AuthProvider>().updateDisplayName(name);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted)
+        setState(() {
+          saving = false;
+          error = e is ApiException && e.statusCode == 405
+              ? 'This server needs an update before it can save display names.'
+              : 'Could not save your name. Please try again.';
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !saving,
+    child: AlertDialog(
+      scrollable: true,
+      title: const Text('Display Name'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Your sign-in username stays the same. Leave this blank to show ${widget.username} again.',
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            enabled: !saving,
+            maxLength: 40,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => save(),
+            decoration: InputDecoration(
+              labelText: 'Name to display',
+              hintText: widget.username,
+              errorText: error,
+              errorMaxLines: 4,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: saving ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: saving ? null : save,
+          child: Text(saving ? 'Saving...' : 'Save'),
+        ),
+      ],
+    ),
   );
 }

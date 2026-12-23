@@ -55,13 +55,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await NotificationListenerService.instance.syncPendingEvents();
-      // Home owns the dismissible setup prompt. Do not cover other tabs
-      // with a second permission prompt at startup.
-      final locGranted = await NotificationListenerService.instance
-          .isLocationPermissionGranted();
-      if (!locGranted) {
-        await NotificationListenerService.instance.requestLocationPermission();
-      }
     });
   }
 

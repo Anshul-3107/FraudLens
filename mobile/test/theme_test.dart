@@ -197,6 +197,27 @@ void main() {
         await tester.tap(find.text('System'));
         await tester.pump(const Duration(milliseconds: 100));
         expect(themeProvider.themeMode, ThemeMode.system);
+
+        await tester.pumpAndSettle();
+        expect(find.text('Payment Detection'), findsNothing);
+        expect(find.text('Safety Disclaimer'), findsNothing);
+        expect(find.text('How FraudLens uses your data'), findsNothing);
+        expect(
+          find.text('Manual checks, notifications, SMS and location'),
+          findsNothing,
+        );
+        await tester.ensureVisible(find.text('Privacy'));
+        await tester.tap(find.text('Privacy'));
+        await tester.pumpAndSettle();
+        expect(find.text('Payment Detection'), findsOneWidget);
+        expect(find.text('Bank SMS'), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Privacy Policy'));
+        await tester.tap(find.text('Privacy Policy'));
+        await tester.pumpAndSettle();
+        expect(find.text('Your account'), findsOneWidget);
+        expect(find.text('Payment Detection'), findsNothing);
       },
     );
   });

@@ -104,22 +104,32 @@ class ApiClient {
     }
   }
 
-  Future<dynamic> post(String url, {dynamic body}) async {
+  Future<dynamic> post(String url, {dynamic body}) =>
+      _sendJson(url, body, patch: false);
+
+  Future<dynamic> patch(String url, {required dynamic body}) =>
+      _sendJson(url, body, patch: true);
+
+  Future<dynamic> _sendJson(
+    String url,
+    dynamic body, {
+    required bool patch,
+  }) async {
+    final method = patch ? 'PATCH' : 'POST';
+    final send = patch ? http.patch : http.post;
     final requestToken = _token;
     final uri = Uri.parse(url);
     try {
-      final response = await http
-          .post(
-            uri,
-            headers: _buildHeaders(isJson: true),
-            body: body != null ? jsonEncode(body) : null,
-          )
-          .timeout(defaultTimeout);
+      final response = await send(
+        uri,
+        headers: _buildHeaders(isJson: true),
+        body: body != null ? jsonEncode(body) : null,
+      ).timeout(defaultTimeout);
       return await _handleResponse(response, requestToken);
     } on TimeoutException {
       if (kDebugMode) {
         debugPrint(
-          '[ApiClient] Request timeout (${defaultTimeout.inSeconds}s) POST $url',
+          '[ApiClient] Request timeout (${defaultTimeout.inSeconds}s) $method $url',
         );
       }
       throw ApiException(
@@ -129,7 +139,7 @@ class ApiClient {
       );
     } on SocketException catch (e) {
       if (kDebugMode) {
-        debugPrint('[ApiClient] SocketException POST $url: ${e.message}');
+        debugPrint('[ApiClient] SocketException $method $url: ${e.message}');
       }
       throw ApiException(
         statusCode: 0,
@@ -138,7 +148,7 @@ class ApiClient {
       );
     } on http.ClientException catch (e) {
       if (kDebugMode) {
-        debugPrint('[ApiClient] ClientException POST $url: ${e.message}');
+        debugPrint('[ApiClient] ClientException $method $url: ${e.message}');
       }
       throw ApiException(
         statusCode: 0,
@@ -147,7 +157,7 @@ class ApiClient {
     } catch (e) {
       if (e is ApiException) rethrow;
       if (kDebugMode) {
-        debugPrint('[ApiClient] Unexpected error POST $url: $e');
+        debugPrint('[ApiClient] Unexpected error $method $url: $e');
       }
       throw ApiException(statusCode: 0, message: 'Network error: $e');
     }

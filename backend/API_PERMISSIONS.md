@@ -13,6 +13,8 @@ These rules apply to both `/api/v1/` and `/api/`. See the [v1 API reference](API
 
 Staff who investigate alerts for other accounts need both `transactions.add_investigation` and `transactions.change_alert`. Assign them directly or through a Django group. A verdict creates an investigation and updates the alert in one transaction. The authenticated account is always the analyst. Granting these permissions to a nonstaff account does not expand its account scope.
 
+`PATCH /api/auth/me/` changes only the signed-in user's display name.
+
 `GET /api/auth/me/` counts only the signed-in user's cards. `GET /api/cards/{id}/behavior_profile/` returns default values for a missing profile without creating it.
 
 ## API responses

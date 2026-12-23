@@ -34,6 +34,19 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeAuthService extends AuthService {
+  UserMe? savedProfile;
+  @override
+  Future<void> saveUser(UserMe user) async {
+    savedProfile = UserMe.fromJson(user.toJson());
+  }
+
+  String displayName = '';
+  @override
+  Future<UserMe> updateDisplayName(String name) {
+    displayName = name;
+    return getMe();
+  }
+
   bool passwordChanged = false;
   bool accountDeleted = false;
 
@@ -41,6 +54,7 @@ class _FakeAuthService extends AuthService {
   Future<UserMe> getMe() async => UserMe(
     id: 1,
     username: 'tester',
+    displayName: displayName,
     email: 'tester@example.com',
     isStaff: false,
     cardCount: 1,
@@ -259,6 +273,23 @@ void main() {
         tester.getTopLeft(find.byType(SingleChildScrollView).first).dy,
         tester.getBottomLeft(find.byType(AppBar)).dy,
       );
+      await tester.tap(find.text('Display Name'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '  Anshul  ');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(authProvider.user!.visibleName, 'Anshul');
+      expect(authProvider.user!.username, 'tester');
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(fakeAuth.savedProfile!.visibleName, 'Anshul');
+      expect(find.text('Anshul'), findsOneWidget);
+      await tester.tap(find.text('Display Name'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(authProvider.user!.visibleName, 'tester');
       expect(find.text('Currency & Region'), findsOneWidget);
       expect(find.text('Sign Out'), findsOneWidget);
       expect(find.text('Change Password'), findsOneWidget);

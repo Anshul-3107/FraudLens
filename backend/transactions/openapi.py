@@ -52,7 +52,7 @@ def fields(serializer):
 
 def schemas():
     result = {name: fields(getattr(api, name + "Serializer")) for name in (
-        "Register", "ChangePassword", "DeleteAccount", "TransactionCreate",
+        "Register", "DisplayName", "ChangePassword", "DeleteAccount", "TransactionCreate",
         "ProcessNotification", "InvestigationCreate", "RichieChat", "Card", "Transaction",
         "Alert", "Investigation",
     )}
@@ -69,7 +69,7 @@ def schemas():
         Login=obj(username=TEXT, password=dict(TEXT, format="password", writeOnly=True)),
         Token=obj(token=TEXT), Registered=obj(token=TEXT, username=TEXT),
         Detail=obj(detail=TEXT), Changed=obj(detail=TEXT, token=TEXT),
-        Me=obj(id=INTEGER, username=TEXT, email=TEXT, is_staff=BOOLEAN,
+        Me=obj(id=INTEGER, username=TEXT, display_name=TEXT, email=TEXT, is_staff=BOOLEAN,
                card_count=INTEGER, avatar_url=OPTIONAL_TEXT),
         Avatar=obj(message=TEXT, avatar_url=OPTIONAL_TEXT), Upload=obj(avatar=IMAGE),
         Health=obj(status=TEXT, service=TEXT, database=TEXT, ml_models=TEXT),
@@ -142,6 +142,7 @@ def specification():
     route("post", "/auth/logout/", "Detail")
     route("post", "/auth/change-password/", "Changed", "ChangePassword")
     route("get", "/auth/me/", "Me")
+    route("patch", "/auth/me/", "Me", "DisplayName")
     route("delete", "/auth/me/", "Detail", "DeleteAccount")
     route("get", "/auth/avatar/", "Image")
     route("post", "/auth/avatar/", "Avatar", "Upload")

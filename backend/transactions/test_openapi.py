@@ -18,7 +18,9 @@ class ContractTests(APITestCase):
     def test_all_documented_operations_resolve_and_references_exist(self):
         spec = self.client.get("/api/v1/openapi.json").json()
         self.assertEqual(spec["openapi"], "3.0.3")
-        self.assertEqual(len(spec["paths"]), 23)
+        self.assertEqual(len(spec["paths"]), 22)
+        self.assertNotIn("/accounts/link-bank/", spec["paths"])
+        self.assertIn("patch", spec["paths"]["/auth/me/"])
         self.assertContains(self.client.get("/api/v1/docs/"), "FraudLens")
         ids = []
         for path, operations in spec["paths"].items():

@@ -153,6 +153,19 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> updateDisplayName(String name) async {
+    final currentId = _user?.id;
+    final updated = await _authService.updateDisplayName(name.trim());
+    if (updated.id != currentId || _user?.id != currentId) return;
+    _user = updated;
+    notifyListeners();
+    try {
+      await _authService.saveUser(updated);
+    } catch (_) {
+      // The server already saved the change. Refresh the cache on the next profile fetch.
+      debugPrint('Could not refresh the cached profile.');
+    }
+  }
 
   Future<void> refreshProfile() async {
     try {

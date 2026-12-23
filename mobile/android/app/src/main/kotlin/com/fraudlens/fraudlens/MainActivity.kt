@@ -87,6 +87,11 @@ class MainActivity : FlutterActivity() {
                 "isNotificationListenerEnabled" -> {
                     result.success(isNotificationServiceEnabled())
                 }
+                "openAppSettings" -> {
+                    val uri = android.net.Uri.parse("package:$packageName")
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))
+                    result.success(true)
+                }
                 "openNotificationSettings" -> {
                     val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                     startActivity(intent)

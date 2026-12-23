@@ -53,6 +53,7 @@ specified. Replace `{id}` with a record ID visible to the caller.
 | GET | Base prefix | Links to cards, transactions, alerts and investigations |
 | POST | `auth/logout/` | Ends the session |
 | GET | `auth/me/` | Account fields, card count and nullable avatar URL |
+| PATCH | `auth/me/` | Set your own `display_name` (up to 40 characters). Send an empty string to show your username again. Returns the updated profile. |
 | DELETE | `auth/me/` | Permanently deletes the account. Send password for password-based accounts. |
 | POST | `auth/change-password/` | Send current_password and new_password. Save the returned token. |
 | GET, POST, DELETE | `auth/avatar/` | Read image bytes, upload multipart field avatar or remove the image. PNG, JPEG, WebP or GIF up to 10 MiB and 8192 pixels per side. |

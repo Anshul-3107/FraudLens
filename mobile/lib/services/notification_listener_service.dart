@@ -87,6 +87,10 @@ class NotificationListenerService {
     } catch (_) {}
   }
 
+  Future<void> openAppSettings() async {
+    await _channel.invokeMethod('openAppSettings');
+  }
+
   /// Check if SMS Receive permission is granted
   Future<bool> isSmsPermissionGranted() async {
     try {

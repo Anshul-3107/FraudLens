@@ -15,7 +15,7 @@ from rest_framework.views import APIView
 
 from ..cleanup import enqueue
 from ..models import Card, UserBehaviorProfile, UserProfile
-from ..serializers import DeleteAccountSerializer
+from ..serializers import DeleteAccountSerializer, DisplayNameSerializer
 from .request import request_id, logger
 
 
@@ -50,11 +50,20 @@ class MeView(APIView):
         return Response({
             "id": user.id,
             "username": user.username,
+            "display_name": profile.display_name if profile else "",
             "email": user.email,
             "is_staff": user.is_staff,
             "card_count": Card.objects.filter(owner=user).count(),
             "avatar_url": avatar_url,
         })
+
+    def patch(self, request):
+        serializer = DisplayNameSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        profile, _ = UserProfile.objects.get_or_create(user=request.user)
+        profile.display_name = serializer.validated_data["display_name"]
+        profile.save(update_fields=["display_name"])
+        return self.get(request)
 
     def delete(self, request):
         serializer = DeleteAccountSerializer(

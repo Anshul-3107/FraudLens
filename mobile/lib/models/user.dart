@@ -1,6 +1,9 @@
 class UserMe {
   final int id;
   final String username;
+  final String displayName;
+  String get visibleName =>
+      displayName.trim().isEmpty ? username : displayName.trim();
   final String email;
   final bool isStaff;
   final int cardCount;
@@ -9,6 +12,7 @@ class UserMe {
   UserMe({
     required this.id,
     required this.username,
+    this.displayName = '',
     required this.email,
     required this.isStaff,
     required this.cardCount,
@@ -19,6 +23,7 @@ class UserMe {
     return UserMe(
       id: json['id'] as int? ?? 0,
       username: json['username'] as String? ?? '',
+      displayName: json['display_name'] as String? ?? '',
       email: json['email'] as String? ?? '',
       isStaff: json['is_staff'] as bool? ?? false,
       cardCount: json['card_count'] as int? ?? 0,
@@ -29,6 +34,7 @@ class UserMe {
   Map<String, dynamic> toJson() => {
     'id': id,
     'username': username,
+    'display_name': displayName,
     'email': email,
     'is_staff': isStaff,
     'card_count': cardCount,

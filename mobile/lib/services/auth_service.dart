@@ -113,6 +113,14 @@ class AuthService {
     return authResp;
   }
 
+  Future<UserMe> updateDisplayName(String name) async {
+    final response = await _client.patch(
+      ApiConfig.meUrl,
+      body: {'display_name': name},
+    );
+    return UserMe.fromJson(response as Map<String, dynamic>);
+  }
+
   Future<UserMe> getMe() async {
     final response = await _client.get(ApiConfig.meUrl);
     final user = UserMe.fromJson(response as Map<String, dynamic>);

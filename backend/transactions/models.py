@@ -197,6 +197,7 @@ class UserProfile(models.Model):
         on_delete=models.CASCADE,
         related_name="profile",
     )
+    display_name = models.CharField(max_length=40, blank=True, default="")
     avatar = models.ImageField(upload_to="avatars/", null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 

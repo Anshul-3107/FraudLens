@@ -1,5 +1,6 @@
 from decimal import Decimal
 import math
+import unicodedata
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -12,6 +13,15 @@ from .fx import FALLBACK
 from .models import Alert, Card, Investigation, Transaction
 
 User = get_user_model()
+
+
+class DisplayNameSerializer(serializers.Serializer):
+    display_name = serializers.CharField(max_length=40, allow_blank=True)
+
+    def validate_display_name(self, value):
+        if any(unicodedata.category(c) in {"Cc", "Zl", "Zp"} for c in value):
+            raise serializers.ValidationError("Use a single line for your display name.")
+        return value
 
 
 class RegisterSerializer(serializers.Serializer):
